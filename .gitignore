@@ -1,0 +1,20 @@
+# Local connection settings and SDK/build output are never submitted.
+.env
+.env.*
+!.env.example
+**/local.properties
+**/.dart_tool/
+**/build/
+**/.gradle/
+**/.flutter-plugins*
+**/ephemeral/
+**/key.properties
+**/*.keystore
+**/*.jks
+**/service-account*.json
+**/google-services.json
+.local/
+submission/
+*.zip
+**/.idea/
+**/*.iml
