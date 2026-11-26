@@ -4,6 +4,8 @@ import '../domain/region.dart';
 import 'air_quality_controller.dart';
 import 'air_quality_widgets.dart';
 import 'strings.dart';
+import 'search_screen.dart';
+import 'weather_card.dart';
 
 class DetailScreen extends StatelessWidget {
   const DetailScreen({
@@ -14,9 +16,34 @@ class DetailScreen extends StatelessWidget {
   final Region region;
   final AirQualityController controller;
 
+  Future<void> search(BuildContext context) async {
+    final next = await Navigator.of(context).push<Region>(
+      MaterialPageRoute(
+        builder: (_) => SearchScreen(catalog: controller.catalog),
+      ),
+    );
+    if (next != null && context.mounted) {
+      controller.select(next);
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => DetailScreen(region: next, controller: controller),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text('${region.name} · ${Strings.detail}')),
+    appBar: AppBar(
+      title: Text(region.name),
+      actions: [
+        IconButton(
+          onPressed: () => search(context),
+          icon: const Icon(Icons.search),
+          tooltip: Strings.anotherRegion,
+        ),
+      ],
+    ),
     body: SafeArea(
       child: Center(
         child: ConstrainedBox(
@@ -26,9 +53,36 @@ class DetailScreen extends StatelessWidget {
             builder: (context, _) => ListView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
               children: [
+                Text(
+                  '${region.name} · ${Strings.detail}',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 8),
+                const Text(Strings.modelDataNotice),
+                const SizedBox(height: 12),
+                if (controller.storageFailed) ...[
+                  const Text(Strings.storageFailure),
+                  TextButton(
+                    onPressed: controller.saveSelection,
+                    child: const Text(Strings.saveAgain),
+                  ),
+                ],
+                if (!controller.stateOf(region).loading &&
+                    controller.stateOf(region).phase == RequestPhase.success)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: () => controller.load(region),
+                      icon: const Icon(Icons.refresh),
+                      label: const Text(Strings.refresh),
+                    ),
+                  ),
                 RequestContent(
                   state: controller.stateOf(region),
                   retry: () => controller.load(region),
+                  anotherRegion: () => search(context),
+                  home: () =>
+                      Navigator.of(context).popUntil((route) => route.isFirst),
                   success: (data) => Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -78,6 +132,15 @@ class DetailScreen extends StatelessWidget {
                       const SizedBox(height: 18),
                       WhiteCard(child: MetricPair(data)),
                       const SizedBox(height: 18),
+                      if (controller.weatherRepository != null) ...[
+                        WhiteCard(
+                          child: WeatherCard(
+                            state: controller.stateOf(region),
+                            retry: () => controller.load(region),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                      ],
                       WhiteCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -85,14 +148,6 @@ class DetailScreen extends StatelessWidget {
                             ReferenceTime(data),
                             const SizedBox(height: 12),
                             const Text(Strings.gradeNote),
-                            if (data.pm10 == null && data.pm25 == null) ...[
-                              const SizedBox(height: 12),
-                              const Text(Strings.empty),
-                              FilledButton(
-                                onPressed: () => controller.load(region),
-                                child: const Text(Strings.retry),
-                              ),
-                            ],
                           ],
                         ),
                       ),

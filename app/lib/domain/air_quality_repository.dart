@@ -8,6 +8,10 @@ abstract interface class AirQualityRepository {
 
 enum FailureKind { network, timeout, service, invalidData, configuration }
 
+abstract interface class CancellableRepository {
+  void cancel(String regionId);
+}
+
 class AirQualityFailure implements Exception {
   const AirQualityFailure(this.kind);
   final FailureKind kind;

@@ -10,8 +10,10 @@ import 'air_quality_test.dart' show fixture;
 
 class FakeRepository implements AirQualityRepository {
   bool fail = false;
+  int calls = 0;
   @override
   Future<AirQuality> fetch(Region region) async {
+    calls++;
     if (fail) throw const AirQualityFailure(FailureKind.network);
     return OpenMeteoRepository.parseCurrent(fixture(pm25: null));
   }
@@ -55,8 +57,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('다시 시도'), findsOneWidget);
       expect(tester.takeException(), isNull);
+      await tester.ensureVisible(find.text('다시 시도'));
+      await tester.pumpAndSettle();
+      final before = repo.calls;
       await tester.tap(find.text('다시 시도'));
       await tester.pumpAndSettle();
+      expect(repo.calls, before + 1);
       expect(tester.takeException(), isNull);
     },
   );

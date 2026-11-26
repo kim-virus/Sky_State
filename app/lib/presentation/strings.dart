@@ -29,6 +29,50 @@ abstract final class Strings {
   static const configHelp =
       'README의 안내에 따라 .env.local에 공개 API 주소를 입력한 뒤 앱을 다시 실행하세요. 비밀키를 입력하지 마세요.';
 
+  static const selectedRegion = '선택한 지역';
+  static const search = '지역 검색';
+  static const searchHint = '서울시 중구 또는 Seoul Jung-gu';
+  static const searchHelp = '국내 시·군·구 이름을 한글 또는 영문으로 입력하세요.';
+  static const searchScope = '동·도로명주소·관광지는 검색 범위에 포함되지 않습니다.';
+  static const searchLength = '검색어는 공백을 제외한 내용이 있는 1~50자로 입력하세요.';
+  static const searchResults = '지역 검색 결과';
+  static const resultsLimit = '후보는 최대 10개입니다. 상위 지역명을 함께 입력하면 범위를 좁힐 수 있습니다.';
+  static const modelDataNotice = '모델 추정값이며 관측값이 아님';
+  static const clearSearch = '검색어 지우기';
+  static const noSearchResults = '일치하는 지역이 없습니다';
+  static const noSearchHelp = '이름과 띄어쓰기를 확인하거나 시·군·구 이름으로 다시 검색하세요.';
+  static const catalogError = '지역 목록을 불러오지 못했습니다. 앱을 다시 실행해 주세요.';
+  static const searchSource =
+      '지명·대표 좌표: GeoNames · CC BY 4.0\n2026-11-03 자료 기준. 행정구역 개편 반영이 늦을 수 있습니다.';
+  static const anotherRegion = '다른 지역 검색';
+  static const backHome = '초기 화면으로';
+  static const refresh = '새로고침';
+  static const load = '조회하기';
+  static const emptyTitle = '대기 정보가 없습니다';
+  static const emptyHelp =
+      '선택한 지역의 현재 시점 모델 자료가 제공되지 않았습니다. 잠시 뒤 다시 조회하거나 다른 지역을 선택하세요.';
+  static const networkTitle = '인터넷에 연결하지 못했습니다';
+  static const timeoutTitle = '응답 시간이 초과되었습니다';
+  static const serviceTitle = '서비스를 이용할 수 없습니다';
+  static const formatTitle = '자료를 읽을 수 없습니다';
+  static const idleTitle = '대기 정보를 조회해 주세요';
+  static const weather = '현재 기온';
+  static const weatherSource = '기온 출처: Open-Meteo · CC BY 4.0';
+  static const weatherNotice = '기온도 날씨 모델의 현재 시점 추정값입니다.';
+  static const weatherMissing = '현재 기온 자료가 없습니다';
+  static const weatherFailure = '기온 정보를 가져오지 못했습니다';
+  static const storageFailure =
+      '선택 지역을 저장하거나 복원하지 못했습니다. 다음 실행에서는 기본 지역이 표시될 수 있습니다.';
+  static const saveAgain = '지역 저장 재시도';
+
+  static String failureTitle(FailureKind kind) => switch (kind) {
+    FailureKind.network => networkTitle,
+    FailureKind.timeout => timeoutTitle,
+    FailureKind.service => serviceTitle,
+    FailureKind.invalidData => formatTitle,
+    FailureKind.configuration => configTitle,
+  };
+
   static String grade(AirGrade grade) => switch (grade) {
     AirGrade.good => '좋음',
     AirGrade.moderate => '보통',
@@ -40,8 +84,8 @@ abstract final class Strings {
   static String failure(FailureKind kind) => switch (kind) {
     FailureKind.network => '인터넷에 연결하지 못했습니다. 연결 상태를 확인한 뒤 다시 시도하세요.',
     FailureKind.timeout => '10초 안에 응답을 받지 못했습니다. 잠시 뒤 다시 시도하세요.',
-    FailureKind.service => '대기 정보 서비스가 응답하지 못했습니다. 잠시 뒤 다시 시도하세요.',
-    FailureKind.invalidData => '대기 자료의 형식을 확인할 수 없습니다. 잠시 뒤 다시 시도하세요.',
+    FailureKind.service => '정보 서비스가 응답하지 못했습니다. 잠시 뒤 다시 시도하세요.',
+    FailureKind.invalidData => '받은 자료의 형식을 확인할 수 없습니다. 잠시 뒤 다시 시도하세요.',
     FailureKind.configuration => configHelp,
   };
 }

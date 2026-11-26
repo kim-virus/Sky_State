@@ -3,7 +3,12 @@ import 'package:flutter/services.dart';
 
 import 'config/app_config.dart';
 import 'data/open_meteo_repository.dart';
+import 'data/weather_repository.dart';
+import 'data/region_catalog.dart';
+import 'data/region_store.dart';
 import 'domain/air_quality_repository.dart';
+import 'domain/weather.dart';
+import 'domain/region_store.dart';
 import 'presentation/air_quality_controller.dart';
 import 'presentation/air_quality_widgets.dart';
 import 'presentation/home_screen.dart';
@@ -13,17 +18,42 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   AirQualityRepository? repository;
+  WeatherRepository? weatherRepository;
+  RegionCatalog? catalog;
   try {
-    repository = OpenMeteoRepository(AppConfig.fromEnvironment().endpoint);
+    final config = AppConfig.fromEnvironment();
+    repository = OpenMeteoRepository(config.endpoint);
+    weatherRepository = OpenMeteoWeatherRepository(config.weatherEndpoint);
   } on AirQualityFailure {
     // Submitted source intentionally contains no connection configuration.
   }
-  runApp(SkyStateApp(repository: repository));
+  try {
+    catalog = await RegionCatalog.load();
+  } catch (_) {
+    /* Show search error in UI. */
+  }
+  runApp(
+    SkyStateApp(
+      repository: repository,
+      weatherRepository: weatherRepository,
+      catalog: catalog,
+      store: PreferencesRegionStore(),
+    ),
+  );
 }
 
 class SkyStateApp extends StatefulWidget {
-  const SkyStateApp({required this.repository, super.key});
+  const SkyStateApp({
+    required this.repository,
+    this.weatherRepository,
+    this.catalog,
+    this.store,
+    super.key,
+  });
   final AirQualityRepository? repository;
+  final WeatherRepository? weatherRepository;
+  final RegionCatalog? catalog;
+  final RegionStore? store;
   @override
   State<SkyStateApp> createState() => _SkyStateAppState();
 }
@@ -34,7 +64,12 @@ class _SkyStateAppState extends State<SkyStateApp> {
   void initState() {
     super.initState();
     if (widget.repository case final repository?) {
-      controller = AirQualityController(repository)..loadDefaults();
+      controller = AirQualityController(
+        repository,
+        weatherRepository: widget.weatherRepository,
+        catalog: widget.catalog,
+        store: widget.store,
+      )..initialize();
     }
   }
 

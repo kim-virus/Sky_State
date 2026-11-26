@@ -3,8 +3,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../domain/air_quality.dart';
 import '../domain/region.dart';
+import '../domain/air_quality_repository.dart';
 import 'air_quality_controller.dart';
 import 'strings.dart';
+import 'weather_card.dart';
 
 const skyBackground = Color(0xFFE3F2FF);
 const skyBlue = Color(0xFF0879D9);
@@ -154,39 +156,68 @@ class RequestContent extends StatelessWidget {
     required this.state,
     required this.retry,
     required this.success,
+    this.anotherRegion,
+    this.home,
     super.key,
   });
   final RegionState state;
   final VoidCallback retry;
   final Widget Function(AirQuality) success;
+  final VoidCallback? anotherRegion;
+  final VoidCallback? home;
   @override
   Widget build(BuildContext context) {
-    if (state.loading || (state.data == null && state.failure == null)) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 24),
+    if (state.phase == RequestPhase.loading) {
+      return const WhiteCard(
         child: Column(
           children: [
+            SizedBox(height: 20),
             CircularProgressIndicator(),
-            SizedBox(height: 16),
+            SizedBox(height: 20),
             Text(Strings.loading),
+            SizedBox(height: 24),
+            _Skeleton(),
+            SizedBox(height: 12),
+            _Skeleton(),
+            SizedBox(height: 20),
           ],
         ),
       );
     }
-    if (state.failure != null) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.cloud_off_outlined, color: skyBlue),
-          const SizedBox(height: 12),
-          Text(Strings.failure(state.failure!)),
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: retry,
-            icon: const Icon(Icons.refresh),
-            label: const Text(Strings.retry),
-          ),
-        ],
+    if (state.phase == RequestPhase.empty) {
+      return StatusPanel(
+        icon: Icons.cloud_outlined,
+        title: Strings.emptyTitle,
+        message: Strings.emptyHelp,
+        primaryLabel: Strings.retry,
+        primary: retry,
+        secondaryLabel: Strings.anotherRegion,
+        secondary: anotherRegion,
+      );
+    }
+    if (state.phase == RequestPhase.failure) {
+      final kind = state.failure!;
+      return StatusPanel(
+        icon: kind == FailureKind.timeout
+            ? Icons.timer_outlined
+            : Icons.cloud_off_outlined,
+        title: Strings.failureTitle(kind),
+        message: Strings.failure(kind),
+        primaryLabel: Strings.retry,
+        primary: retry,
+        secondaryLabel: kind == FailureKind.timeout
+            ? Strings.backHome
+            : Strings.anotherRegion,
+        secondary: kind == FailureKind.timeout ? home : anotherRegion,
+      );
+    }
+    if (state.phase == RequestPhase.idle) {
+      return StatusPanel(
+        icon: Icons.air,
+        title: Strings.idleTitle,
+        message: Strings.chooseRegion,
+        primaryLabel: Strings.load,
+        primary: retry,
       );
     }
     return success(state.data!);
@@ -230,6 +261,7 @@ class RegionCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               MetricPair(data),
+              WeatherCard(state: state, retry: retry, compact: true),
               const SizedBox(height: 14),
               ReferenceTime(data),
               const SizedBox(height: 8),
@@ -256,7 +288,10 @@ class SourceCard extends StatelessWidget {
 
   Future<void> _open(BuildContext context, String url) async {
     try {
-      if (await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication)) {
+      if (await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      )) {
         return;
       }
     } catch (_) {
@@ -299,5 +334,89 @@ class SourceCard extends StatelessWidget {
         ],
       ],
     ),
+  );
+}
+
+class _Skeleton extends StatelessWidget {
+  const _Skeleton();
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 40,
+    decoration: BoxDecoration(
+      color: const Color(0xFFEAF0F5),
+      borderRadius: BorderRadius.circular(12),
+    ),
+  );
+}
+
+class StatusPanel extends StatelessWidget {
+  const StatusPanel({
+    required this.icon,
+    required this.title,
+    required this.message,
+    required this.primaryLabel,
+    required this.primary,
+    this.secondaryLabel,
+    this.secondary,
+    super.key,
+  });
+  final IconData icon;
+  final String title;
+  final String message;
+  final String primaryLabel;
+  final VoidCallback primary;
+  final String? secondaryLabel;
+  final VoidCallback? secondary;
+  @override
+  Widget build(BuildContext context) => WhiteCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 24),
+        Icon(icon, size: 52, color: skyBlue),
+        const SizedBox(height: 20),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        const SizedBox(height: 12),
+        Text(message, textAlign: TextAlign.center),
+        const SizedBox(height: 24),
+        FilledButton(onPressed: primary, child: Text(primaryLabel)),
+        if (secondary != null) ...[
+          const SizedBox(height: 12),
+          OutlinedButton(onPressed: secondary, child: Text(secondaryLabel!)),
+        ],
+        const SizedBox(height: 12),
+      ],
+    ),
+  );
+}
+
+class CreditLink extends StatelessWidget {
+  const CreditLink(this.label, this.url, {super.key});
+  final String label;
+  final String url;
+  @override
+  Widget build(BuildContext context) => TextButton(
+    onPressed: () async {
+      try {
+        if (await launchUrl(
+          Uri.parse(url),
+          mode: LaunchMode.externalApplication,
+        )) {
+          return;
+        }
+      } catch (_) {
+        /* Missing external browser is recoverable. */
+      }
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('${Strings.linkFailed}\n$url')));
+      }
+    },
+    child: Text('$label ↗'),
   );
 }
