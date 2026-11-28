@@ -147,7 +147,7 @@ adb -s <android-device-id> shell am start -n kr.skystate.sky_state/.MainActivity
 
 검증 기기의 ID는 `emulator-5558`이었다. 다른 기기에서는 실제 ID로 바꾼다. 최소 Android SDK는 24이며 API 24·iOS·ARM 실기기에서 실행했다고 주장하지 않는다. 기존 Windows 환경의 Java 임시 소켓 문제는 실행 세션에서만 `JAVA_TOOL_OPTIONS`를 설정해 처리했다. 오류가 없는 환경에서는 이 추가 설정이 필요 없다.
 
-`pubspec.lock`과 `app/android/gradle/wrapper/gradle-wrapper.properties`를 포함한다. Gradle Wrapper는 9.3.1로 고정되어 있다. 지정 Dart에서 실행할 수 있도록 `pubspec.yaml`의 최소 SDK 조건을 `^3.13.4`로 조정하고 잠금 파일을 다시 해결했다. 앱의 조회·화면 기능 코드는 기존 단계와 같다.
+`pubspec.lock`과 `app/android/gradle/wrapper/gradle-wrapper.properties`를 포함한다. Gradle Wrapper는 9.3.1로 고정되어 있다. `pubspec.yaml`에 Dart SDK `3.13.4`와 Flutter SDK `3.47.5` 조건을 명시했다. 해당 Flutter SDK로 프로젝트 메타데이터를 다시 생성하고 잠금 파일을 해결했다. 앱의 조회·화면 기능 코드는 기존 단계와 같다.
 
 ## 확인 방법
 
@@ -189,13 +189,13 @@ adb -s <android-device-id> shell am start -n kr.skystate.sky_state/.MainActivity
 
 ## 실행 검사
 
-2026-11-18, 위 지정 SDK와 별도 Android 에뮬레이터에서 확인한 결과다.
+2026-11-26에는 지정 SDK 조건을 유지한 11월 24일 수정본을 기준으로 API 주소의 임시 호스트 검사 한 줄을 수정했다. Dart가 호스트를 소문자로 정규화하므로 `contains('REPLACE')`를 `contains('replace')`로 변경했다. 대문자·소문자·혼합 표기의 임시 호스트 3건을 설정으로 허용하는 오류를 수정 전 시험에서 재현했고, 수정 후에는 설정 오류로 차단됨을 확인했다. 의존성 해결, 정적 분석, 자동 시험 28개(기존 22개 + 설정 검사 6개), Android x86_64 release 빌드를 다시 확인했다. 기기 실행·실제 API·통신 실패 시험과 스크린샷은 기존 2026-11-18 기록이며 이번에는 다시 실행하지 않았다.
 
 | 항목 | 결과 |
 | --- | --- |
 | 의존성·잠금 파일 | 지정 Dart에서 `flutter pub get` 성공. 해결된 `pubspec.lock` 포함 |
 | 정적 분석 | `flutter analyze` 종료 코드 0 |
-| 자동 시험 | `flutter test` 22개 통과 |
+| 자동 시험 | `flutter test` 28개 통과. 기존 22개와 API 주소 설정 검사 6개 |
 | Android 빌드 | x86_64 release APK 빌드 성공 |
 | Android 실행 | 앱 1.1.0, Android 16 / API 36 설치·실행 확인 |
 | 실제 API | 지역 선택·실제 농도·단위·시각·출처·모델 안내 확인 |
@@ -203,25 +203,11 @@ adb -s <android-device-id> shell am start -n kr.skystate.sky_state/.MainActivity
 | 캡처 | 실제 앱 원본 PNG 12장, 각 2MB 이하. 촬영 조건은 `screenshots/README.md` |
 | 제출 파일 검사 | 필수 파일·캡처 참조·잠금 파일·설정 플레이스홀더·민감값 패턴·ZIP 무결성 검사 |
 
-가상 응답을 이용한 자동 시험과 실제 Android·API 시험은 구분한다. iOS, ARM 실물 기기, API 24 기기, 장시간 운영과 정량 성능은 미검증이다. 이번 수정은 SDK 조건·잠금 파일·문서·캡처 구성에 적용했으며 원본 단계의 Dart 기능 코드는 바꾸지 않았다.
+가상 응답을 이용한 자동 시험과 실제 Android·API 시험은 구분한다. iOS, ARM 실물 기기, API 24 기기, 장시간 운영과 정량 성능은 미검증이다. 이번 수정은 API 주소의 임시 호스트 검사, 회귀 시험과 검증 문서에 한정했다. SDK 조건·잠금 파일·화면·데이터 조회·기존 스크린샷은 11월 24일 수정본과 같다.
 
 ### 실행 중 관찰한 기온 부분 실패
 
-2026-11-18 평가 당시 첫 기본 목록 조회에서 기온 요청이 10초 안에 끝나지 않아 기온 영역에 실패·재시도 안내가 표시되었다. 당시 홈 캡처는 원본 ZIP에 있으며, 현재 제출용 `01_home.png`는 2026-11-26 수정 후 정상 조회 화면이다. 이때 성공한 대기질은 유지되었다. 이후 서울 중구와 부산 중구를 조회해 각각 7.3°C·12.8°C의 실제 응답을 확인했고, 통신 복구 후에도 정상 조회했다. 농도·기온은 조회 시점에 따라 달라진다. 외부 공급자의 응답을 조작하거나 실패 화면을 합성한 결과가 아니다.
-
-### 2026-11-26 CFG-03 수정 및 재검증
-
-Dart Uri가 호스트명을 소문자로 정규화하므로 URL 설정 검사에서 소문자 `replace` 표식을 사용해 플레이스홀더 주소를 거부하도록 했다. 기능 코드 변경은 `app/lib/config/app_config.dart`의 한 줄이다. 테스트 코드와 기대값, 의존성, Android·Gradle 설정은 그대로 유지했다.
-
-| 재검증 항목 | 결과 |
-| --- | --- |
-| 정적 분석 | `flutter analyze` 종료 코드 0 |
-| 기존 자동 시험 | 전체 22/22 통과. 동일 테스트 모음의 stage2 단독 실행은 10/10 통과 |
-| Android | x86_64 release APK 빌드 및 Android 16 (API 36) 에뮬레이터 설치·실행 성공 |
-| 실제 앱 회귀 | 실제 API 대기질·기온, 지역 검색·상세, 통신 오류·재시도·복구, 지역 복원 통과 |
-| 전체 검증 체크리스트 | 총 124개 중 필수 122개 통과, 범위 제외 2개. 실패·차단·미검증 0개 |
-
-[제출 캡처의 촬영 조건과 빌드](screenshots/README.md)
+첫 기본 목록 조회에서 기온 요청이 10초 안에 끝나지 않아 기온 영역에 실패·재시도 안내가 표시되었다(`01_home.png`). 이때 성공한 대기질은 유지되었다. 이후 서울 중구와 부산 중구를 조회해 각각 7.3°C·12.8°C의 실제 응답을 확인했고, 통신 복구 후에도 정상 조회했다. 농도·기온은 조회 시점에 따라 달라진다. 외부 공급자의 응답을 조작하거나 실패 화면을 합성한 결과가 아니다.
 
 ## 프로젝트 구조와 제출 제외 대상
 
