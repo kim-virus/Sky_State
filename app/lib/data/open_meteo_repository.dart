@@ -1,25 +1,20 @@
-import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
+import 'json_transport.dart';
+export 'json_transport.dart' show JsonRequest;
 
 import '../domain/air_quality.dart';
 import '../domain/air_quality_repository.dart';
 import '../domain/region.dart';
 
-typedef JsonRequest = Future<Map<String, dynamic>> Function(Uri uri);
-
-class OpenMeteoRepository implements AirQualityRepository {
+class OpenMeteoRepository
+    implements AirQualityRepository, CancellableRepository {
   OpenMeteoRepository(this.endpoint, {JsonRequest? request})
-    : _requestOverride = request;
+    : _transport = JsonTransport(request: request);
 
   final Uri endpoint;
-  final JsonRequest? _requestOverride;
-  final Set<HttpClient> _clients = {};
-  bool _closed = false;
+  final JsonTransport _transport;
 
   @override
   Future<AirQuality> fetch(Region region) async {
-    if (_closed) throw const AirQualityFailure(FailureKind.network);
     final uri = endpoint.replace(
       queryParameters: {
         'latitude': region.latitude.toString(),
@@ -30,57 +25,11 @@ class OpenMeteoRepository implements AirQualityRepository {
         'timezone': 'GMT',
       },
     );
+    final json = await _transport.get(uri, region.id);
     try {
-      final json = await (_requestOverride ?? _getJson)(uri)
-          .timeout(const Duration(seconds: 10));
       return parseCurrent(json);
-    } on AirQualityFailure {
-      rethrow;
-    } on TimeoutException {
-      throw const AirQualityFailure(FailureKind.timeout);
-    } on SocketException {
-      throw const AirQualityFailure(FailureKind.network);
-    } on HandshakeException {
-      throw const AirQualityFailure(FailureKind.network);
-    } on HttpException {
-      throw const AirQualityFailure(FailureKind.network);
-    } on FormatException {
-      throw const AirQualityFailure(FailureKind.invalidData);
     } catch (_) {
       throw const AirQualityFailure(FailureKind.invalidData);
-    }
-  }
-
-  Future<Map<String, dynamic>> _getJson(Uri uri) async {
-    final client = HttpClient()
-      ..connectionTimeout = const Duration(seconds: 10);
-    _clients.add(client);
-    try {
-      // Timeout includes connecting AND consuming the response body.
-      return await (() async {
-        final request = await client.getUrl(uri);
-        request.followRedirects = false;
-        request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-        final response = await request.close();
-        if (response.statusCode != 200) {
-          throw const AirQualityFailure(FailureKind.service);
-        }
-        final bytes = <int>[];
-        await for (final chunk in response) {
-          bytes.addAll(chunk);
-          if (bytes.length > 1024 * 1024) {
-            throw const FormatException('Response exceeds size limit');
-          }
-        }
-        final value = jsonDecode(utf8.decode(bytes));
-        if (value is! Map<String, dynamic>) {
-          throw const FormatException('Expected object');
-        }
-        return value;
-      })().timeout(const Duration(seconds: 10));
-    } finally {
-      _clients.remove(client);
-      client.close(force: true);
     }
   }
 
@@ -127,11 +76,7 @@ class OpenMeteoRepository implements AirQualityRepository {
   }
 
   @override
-  void close() {
-    _closed = true;
-    for (final client in _clients) {
-      client.close(force: true);
-    }
-    _clients.clear();
-  }
+  void cancel(String regionId) => _transport.cancel(regionId);
+  @override
+  void close() => _transport.close();
 }

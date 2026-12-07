@@ -1,9 +1,18 @@
 class Region {
-  const Region(this.id, this.name, this.latitude, this.longitude);
+  const Region(
+    this.id,
+    this.name,
+    this.latitude,
+    this.longitude, {
+    this.englishName = '',
+    this.aliases = const [],
+  });
   final String id;
   final String name;
   final double latitude;
   final double longitude;
+  final String englishName;
+  final List<String> aliases;
 
   static const defaults = [
     Region('seoul', '서울', 37.5665, 126.9780),

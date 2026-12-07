@@ -1,11 +1,18 @@
 import '../domain/air_quality_repository.dart';
 
 class AppConfig {
-  const AppConfig(this.endpoint);
+  const AppConfig(this.endpoint, this.weatherEndpoint);
   final Uri endpoint;
+  final Uri weatherEndpoint;
 
   factory AppConfig.fromEnvironment() {
-    const raw = String.fromEnvironment('API_BASE_URL');
+    return AppConfig(
+      parseEndpoint(const String.fromEnvironment('API_BASE_URL')),
+      parseEndpoint(const String.fromEnvironment('WEATHER_API_BASE_URL')),
+    );
+  }
+
+  static Uri parseEndpoint(String raw) {
     final uri = Uri.tryParse(raw);
     if (uri == null ||
         uri.scheme != 'https' ||
@@ -14,10 +21,10 @@ class AppConfig {
         uri.hasQuery ||
         uri.hasFragment ||
         uri.path.isEmpty ||
-        uri.host.contains('REPLACE') ||
+        uri.host.contains('replace') ||
         uri.port != 443) {
       throw const AirQualityFailure(FailureKind.configuration);
     }
-    return AppConfig(uri);
+    return uri;
   }
 }

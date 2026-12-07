@@ -1,6 +1,6 @@
-# 1단계 실제 Android 실행 화면
+# 2단계 실제 Android 실행 화면
 
-2026-11-18, Flutter 3.47.5 stable / Dart 3.13.4로 빌드한 앱 1.0.0.
+2026-11-18, Flutter 3.47.5 stable / Dart 3.13.4로 빌드한 앱 1.1.0.
 SkyState_Assessment_3475, Android 16 / API 36, x86_64, 720×1600 / 280dpi에서 실제 실행했다.
 API 응답은 Open-Meteo의 실제 현재 모델 자료이며 관측값으로 표시하지 않는다.
 ADB screencap의 원본 PNG이며 이미지 합성·수치 대체·화면 재구성은 하지 않았다.
@@ -8,14 +8,18 @@ ADB screencap의 원본 PNG이며 이미지 합성·수치 대체·화면 재구
 
 | 파일 | 실제 확인 내용 |
 | --- | --- |
-| 01_home.png | 서울 기본 목록의 실제 API 농도·단위·등급 |
-| 02_regions.png | 목록 스크롤 후 부산·제주 |
-| 03_seoul_detail.png | 서울 상세의 실제 농도·등급·모델 안내 |
-| 04_seoul_source.png | 기준 시각·출처·CC BY 4.0·모델과 변환 안내 |
-| 05_busan_detail.png | 부산 선택 후 실제 조회 |
-| 06_jeju_detail.png | 제주 선택 후 실제 조회 |
-| 07_offline_error.png | 실제 통신 차단 후 실패·재시도 |
-| 08_recovered.png | 통신 복원 후 실제 API 조회 복구 |
+| 01_home.png | 기본 목록의 실제 대기질 정상 표시와 기온 요청 시간 초과 안내(실행 중 자연 발생) |
+| 02_search_seoul.png | Seoul Jung-gu 검색 후보 |
+| 03_loading.png | 실제 새로고침 직후 로딩 |
+| 04_seoul_detail.png | 서울 중구 실제 대기질 |
+| 05_source.png | 현재 기온·시각·대기질 출처·모델 안내 |
+| 06_search_busan.png | Busan Jung-gu 검색 후보 |
+| 07_busan_detail.png | 부산 중구 선택 후 실제 조회 |
+| 08_restored.png | 앱 종료·재실행 후 부산 중구 복원과 새 조회 |
+| 09_empty_search.png | zzzzzz의 실제 빈 검색 결과 |
+| 10_offline_error.png | 비행기 모드·Wi-Fi/데이터 차단 후 오류 |
+| 11_offline_search.png | 통신 차단 중에도 가능한 로컬 후보 검색 |
+| 12_recovered.png | 통신 복원 후 서울 중구 실제 조회 |
 
 실패 시험은 비행기 모드 ON과 Wi-Fi·모바일 데이터 OFF에서 진행했다. 재시도 3회에도 앱 프로세스를 유지했고 통신 복원 후 실제 자료 재표시를 확인했다. 시험 후 기기 통신 설정을 원래 상태로 복원했다.
-
+로딩 캡처는 실제 API 요청 중 전용 에뮬레이터의 네트워크 지연을 500ms로 설정해 촬영하고 즉시 none으로 복원했다. 누락 농도·HTTP 503·강제 지연 응답은 자동 시험 범위다. 기온만 실패는 자동 시험에 더해 실제 실행 중 자연 발생한 시간 초과로도 확인했다(01_home.png). 정상 기온은 서울 중구 7.3°C, 부산 중구 12.8°C로 확인했으며 재조회 시 달라질 수 있다. 실제 공급자의 응답을 조작한 화면이 아니다.
