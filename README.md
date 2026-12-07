@@ -1,224 +1,150 @@
-# Sky State · 2단계
+# Sky State · 3단계
 
-Flutter/Dart로 작성한 Android용 지역별 대기 정보 앱이다. 기본 지역 조회에 국내 시·군·구 검색, 현재 기온, 마지막 선택 지역 복원과 상세 새로고침을 추가했다.
-
-실제 Open-Meteo Air Quality API의 현재 CAMS 모델 자료를 사용하며, **모델 추정값이며 관측값이 아님**을 표시한다.
-
-2026-11-18 평가 기준에 맞춰 **Flutter 3.47.5 stable / Dart 3.13.4**로 의존성·분석·시험·Android 빌드와 실행을 확인한 제출본이다.
-
-## 화면 구성
-
-아래 파일 경로는 `app/` 폴더를 기준으로 한다.
-
-| 화면·구성 요소 | 파일 | 하는 일 |
-| --- | --- | --- |
-| 초기 화면 | `lib/presentation/home_screen.dart` | 서울·부산·제주와 마지막 선택 지역의 정보를 조회하고 검색·상세 화면으로 이동한다. |
-| 지역 검색 | `lib/presentation/search_screen.dart` | 국내 지역 이름을 한글·영문으로 검색하고 후보, 입력 지우기, 검색 결과 없음을 표시한다. |
-| 상세 화면 | `lib/presentation/detail_screen.dart` | 선택 지역의 PM10·PM2.5, 등급, 단위, 기준 시각, 출처와 현재 기온을 표시하고 새로고침을 제공한다. |
-| 현재 기온 | `lib/presentation/weather_card.dart` | 기온과 날씨 자료의 기준 시각·출처를 표시하고, 기온 조회 실패를 별도로 안내한다. |
-| 공통 표시 요소 | `lib/presentation/air_quality_widgets.dart` | 대기 정보 카드, 등급, 로딩·자료 없음·실패 안내와 재시도 버튼을 구성한다. |
-| 조회 상태 관리 | `lib/presentation/air_quality_controller.dart` | 지역 선택, 조회 상태, 이전 요청 취소, 마지막 선택 지역 복원을 관리한다. |
-
-화면 이동: **초기 화면 → 기본 지역 선택 또는 지역 검색 → 상세 화면 → 뒤로가기**
-
-청색 계열 배경, 흰색 카드, 청색 버튼을 사용한다. 대기 등급은 색상과 텍스트를 함께 표시한다. 앱은 초기 화면으로 바로 진입한다.
-
-## 더미 데이터
-
-앱 실행 화면에는 **더미 미세먼지·기온 데이터를 사용하지 않는다.** 농도와 기온은 외부 API의 실제 응답으로 표시한다. 모델 자료는 실제 API 응답이지만 측정소 관측값과는 다르다.
-
-| 데이터 | 위치 | 내용 |
-| --- | --- | --- |
-| 기본 지역 | `app/lib/domain/region.dart` | 서울·부산·제주의 이름과 대표 좌표 |
-| 검색용 지역 목록 | `app/assets/regions_kr.json` | GeoNames 자료를 정리한 국내 지역 277개의 이름·대표 좌표·검색 정보 |
-| 대기 정보 모델 | `app/lib/domain/air_quality.dart` | PM10·PM2.5, 데이터 기준 시각, 출처와 모델 자료 안내 |
-| 기온 모델 | `app/lib/domain/weather.dart` | 현재 기온과 날씨 데이터 기준 시각 |
-| 자동 시험용 응답 | `app/test/` | 정상·누락·실패 상황을 확인하는 가상 응답. 실제 실행 데이터와 분리 |
-
-지역 이름·좌표만 미리 정의하며 농도·기온은 하드코딩하지 않는다. 검색용 자료의 출처·가공 내역은 `app/assets/NOTICE.md`에 기록했다. 지명 목록은 2026-11-03 기준 자료이며 모든 최신 행정구역을 완전히 포함한다고 보장하지 않는다.
-
-## 주요 기능과 상태 처리
-
-### 지역 검색과 선택 복원
-
-- 국내 시·군·구 이름을 한글·영문으로 검색한다. 대표 시·도도 찾을 수 있다.
-- `서울시 중구`, `Seoul Jung-gu`, `Busan Jung-gu`처럼 검색하며, 같은 이름의 지역은 상위 행정구역을 함께 표시한다.
-- 입력은 1~50자, 후보는 최대 10개다. 영문 대소문자·공백·하이픈 차이를 정규화한다.
-- 동·읍·면·도로명주소·관광지·해외 지역·초성 검색은 지원하지 않는다.
-- 오프라인에서도 지역 후보 검색은 가능하다. 선택한 지역의 대기질·기온 조회에는 인터넷이 필요하다.
-- 마지막 선택 지역의 ID만 기기에 저장한다. 앱을 다시 실행하면 해당 지역을 복원하고 API에서 새 자료를 조회한다. 농도·기온을 저장해 최신 값처럼 보여주지 않는다.
-
-### 조회 상태
-
-| 상태·상황 | 화면과 처리 |
-| --- | --- |
-| 조회 전 | 지역 선택이나 조회를 안내한다. |
-| 로딩 | 이전 수치를 제거하고 로딩 표시를 보여준다. |
-| 성공 | 실제 응답의 농도·기온·단위·등급·기준 시각·출처를 표시한다. |
-| 검색 결과 없음 | 입력 수정 또는 지우기를 안내한다. |
-| 대기 자료 없음 | PM10·PM2.5가 모두 없으면 자료 없음과 재조회·다른 지역 검색을 안내한다. |
-| 통신 실패·시간 초과 | 연결 확인과 재시도를 제공한다. 요청 제한 시간은 10초다. |
-| 서비스·자료 형식 오류 | 오류를 안내하고 재시도 또는 다른 지역 검색을 제공한다. |
-| 기온만 실패 | 성공한 대기질은 유지하고 기온 영역에 실패·재시도를 표시한다. |
-| 조회 중 지역 변경 | 이전 요청을 취소하고 늦게 도착한 이전 응답이 새 지역을 덮지 않게 한다. |
-| 선택 지역 저장·복원 실패 | 안내와 저장 재시도를 제공하며 대기 정보 조회는 계속 사용할 수 있다. |
-
-상태 전이: **대기·성공·자료 없음·실패 → 지역 선택 또는 재조회 → 로딩 → 성공·자료 없음·실패**
-
-### 값·등급·시각 표시
-
-| 등급 | PM10 상한 | PM2.5 상한 |
-| --- | --- | --- |
-| 좋음 | 30 μg/m³ | 15 μg/m³ |
-| 보통 | 80 μg/m³ | 35 μg/m³ |
-| 나쁨 | 150 μg/m³ | 75 μg/m³ |
-| 매우 나쁨 | 150 μg/m³ 초과 | 75 μg/m³ 초과 |
-
-반올림 전 농도에 환경부 농도 구간을 적용하고 화면에는 소수점 첫째 자리까지 표시한다. 공식 통합대기환경지수(CAI)나 공식 미세먼지 예보로 표현하지 않는다.
-
-누락된 값은 0으로 바꾸지 않고 ‘자료 없음’으로 표시한다. 실제 숫자 0은 정상 값이다. 한 항목이 누락되면 대표 등급은 ‘판단 불가’로 표시한다. 기온은 음수를 허용한다.
-
-API 시각은 ‘데이터 기준 시각’으로 표시하며 기기 시간대와 UTC 오프셋을 함께 보여준다. 대기질과 기온의 기준 시각은 각각 표시하고, 3시간 넘은 자료에는 오래된 자료 안내를 제공한다.
-
-## API 선택과 이용 조건
-
-| 용도 | 선택한 API | 요청 자료 |
-| --- | --- | --- |
-| 현재 대기질 | [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api) | `current=pm10,pm2_5`, `domains=cams_global` |
-| 현재 기온 | [Open-Meteo Weather API](https://open-meteo.com/en/docs) | `current=temperature_2m`, `temperature_unit=celsius` |
-
-인증키 없이 모바일 앱에서 교육용 자료를 조회할 수 있어 선택했다. 대기질 API와 날씨 API를 분리하고, 두 API 모두 현재 자료만 표시한다. 날씨 요청의 `forecast_days=1`은 요청 범위를 제한하는 설정이며 시간별·일별 예보 화면은 제공하지 않는다.
-
-무료 API는 비상업 용도로 사용한다. 호출은 분당 600회·시간당 5,000회·하루 10,000회 미만으로 유지하고 월 300,000회 제한도 준수해야 한다. 출처와 CC BY 4.0, 표시 반올림·등급 변환을 안내한다. [이용 조건](https://open-meteo.com/en/terms), [요금·호출 제한](https://open-meteo.com/en/pricing)
-
-자동 주기 갱신은 없다. 기본 3지역 조회는 최대 6요청, 지역 선택·재조회는 2요청이며, 기본 목록 외 지역을 복원하면 추가 2요청이 발생한다. 앱이 전체 사용자의 호출량을 통합 제한하지는 않는다.
-
-화면에 **‘모델 추정값이며 관측값이 아님’**과 Open-Meteo / CAMS·Copernicus 출처를 표시한다. 지역 대표 좌표의 모델 자료이므로 인접 지역의 값이 같거나 관측 서비스와 다를 수 있다.
-
-## 설정의 공개 범위와 제한 방식
-
-| 설정 이름 | 용도 | 공개 범위 |
-| --- | --- | --- |
-| `API_BASE_URL` | 대기질 API 접속 주소 | 공개 엔드포인트. 실제 실행 값은 `.env.local`에 보관 |
-| `WEATHER_API_BASE_URL` | 날씨 API 접속 주소 | 공개 엔드포인트. 실제 실행 값은 `.env.local`에 보관 |
-
-`.env.example`에는 두 설정의 플레이스홀더만 포함한다. 실제 `.env.local`은 소스·커밋·제출물에서 제외한다. 인증키는 필요하지 않으며 서버 비밀키도 사용하지 않는다.
-
-접속 설정은 HTTPS·포트 443만 허용하고 사용자 정보·쿼리·프래그먼트를 포함한 주소, 평문 HTTP와 리다이렉트를 허용하지 않는다. 요청 URL·설정값·응답 원문을 오류 화면이나 로그에 출력하지 않는다.
-
-`--dart-define-from-file`로 넣은 값은 빌드된 앱에서 추출할 수 있다. 설정 파일을 분리하는 것만으로 비밀이 보호되지는 않으므로 서버 비밀키·서비스 계정 키를 넣지 않는다.
+Flutter로 만든 지역별 대기 정보 앱이다. 국내 지역 검색, 현재 대기질·날씨와 7일 날씨 예보, 즐겨찾기 추가·삭제, 익명 인증과 기기 간 동기화를 제공한다. 대기질은 실제 Open-Meteo CAMS 응답을 사용하며 **모델 추정값이며 관측값이 아님**을 표시한다.
 
 ## 실행 절차
 
-| 구분 | 실제 검증 환경 |
+| 항목 | 실행·검증 환경 |
 | --- | --- |
-| 프레임워크 | Flutter **3.47.5 stable** |
-| 언어 | Dart **3.13.4** |
-| 빌드 Java | Android Studio JBR 21 |
-| 실행 기기 | **SkyState_Assessment_3475** Android 에뮬레이터 |
-| Android | 16 / API 36 / x86_64 / 720×1600 / 280dpi |
-| 앱 버전 | 1.1.0 |
-| 실제 실행 빌드 | x86_64 release APK. 개발용 서명 사용 |
+| 앱 | Sky State 1.2.2+5 / Android 패키지 `kr.skystate.sky_state` |
+| 프레임워크 | **Flutter 3.47.5 stable / Dart 3.13.4** |
+| Android 빌드 | Java 21, Gradle 9.3.1, 최소 Android API 24 |
+| 검증 기기 A | `SkyState_Assessment_3475` / Android 16·API 36 / x86_64 |
+| 검증 기기 B | `SkyState_Assessment_3475_B` / Android 16·API 36 / x86_64 |
+| 실행 화면 | 두 기기 모두 720×1600, 280dpi |
 
-1. [Flutter 공식 아카이브](https://docs.flutter.dev/install/archive)에서 3.47.5 stable Windows SDK를 별도로 준비한다. 포함된 Dart는 3.13.4다. 기존 SDK를 삭제하거나 전역 PATH를 바꿀 필요는 없다.
-2. Android SDK와 Java 21을 준비한다. 아래 `flutter` 명령이 지정 SDK를 가리키는지 `flutter --version`으로 확인한다. 여러 SDK가 있으면 해당 SDK의 `bin/flutter.bat` 전체 경로를 사용한다.
-3. 이 제출본을 영문 경로에 압축 해제한다. 최상위 `.env.example`을 `.env.local`로 복사하고, `API_BASE_URL`과 `WEATHER_API_BASE_URL`에 공식 문서의 공개 HTTPS 엔드포인트를 입력한다. 기존 로컬 설정은 덮어쓰지 않는다. 접속 쿼리는 앱이 추가한다.
-4. Android 에뮬레이터 또는 실기기를 켠다. 아래 `<android-device-id>`를 `flutter devices`에서 확인한 ID로 바꾼다.
-5. 프로젝트 최상위에서 실행한다. 실제 설정 파일은 제출하지 않는다.
+1. 지정 버전의 [Flutter SDK](https://docs.flutter.dev/install/archive), Android SDK와 Java 21을 준비한다. 압축을 영문 경로에 풀고 `flutter --version`, `flutter doctor`로 환경을 확인한다. `app/pubspec.lock`과 `app/android/gradle/wrapper/gradle-wrapper.properties`를 유지한다. `pubspec.yaml`에 Dart SDK `3.13.4`와 Flutter SDK `3.47.5` 조건을 명시했다. 해당 Flutter SDK로 프로젝트 메타데이터를 다시 생성하고 잠금 파일을 해결했다.
+2. 프로젝트 최상위에서 `.env.example`을 `.env.local`로 복사한다. 기존 로컬 설정이 있으면 덮어쓰지 않는다. `API_BASE_URL`에는 [대기질 API 문서](https://open-meteo.com/en/docs/air-quality-api)의 HTTPS 엔드포인트를, `WEATHER_API_BASE_URL`에는 [날씨 API 문서](https://open-meteo.com/en/docs)의 HTTPS 엔드포인트를 입력한다. 좌표·요청 항목은 앱이 추가한다.
+3. [Firebase 콘솔](https://console.firebase.google.com/)에서 Spark 프로젝트에 Android 패키지 `kr.skystate.sky_state`를 등록한다. Authentication의 **익명(Anonymous)** 제공자를 켜고, Cloud Firestore **Standard 기본 데이터베이스**를 프로덕션 모드로 준비한다. 기존 프로젝트는 중복 생성하지 않고 설정을 확인한다.
+4. 내려받은 Android 클라이언트 설정 `google-services.json`을 개인 로컬 위치에 두고 다음 명령을 프로젝트 최상위에서 실행한다. Python 3가 필요하다. Firebase 클라이언트 설정 4개를 `.env.local`에 반영하며 값은 출력하지 않는다. 서비스 계정 키는 사용하지 않는다.
 
 ```powershell
-flutter --version
-flutter doctor
+python scripts/configure_firebase_local.py "<google-services.json의 로컬 경로>"
+```
+
+5. `backend/firestore.rules`를 해당 프로젝트의 Firestore 규칙으로 적용한다. 본인·연결된 구성원의 접근만 허용하는 규칙이며, 모든 사용자를 허용하는 테스트 규칙으로 실행하지 않는다. 아래 규칙 시험은 로컬 시험이며 게시 명령이 아니다.
+6. Android 에뮬레이터 또는 USB 디버깅 기기를 켠 뒤 프로젝트 최상위에서 실행한다. `<android-device-id>`는 `flutter devices`에 나온 ID로 바꾼다.
+
+```powershell
 cd app
 flutter pub get
 flutter devices
 flutter run -d <android-device-id> --dart-define-from-file=../.env.local
 ```
 
-실제 검증에서는 저장 공간과 빌드 크기를 고려해 아래 x86_64 release APK를 설치했다. `app/`에서 실행한다. ARM 휴대폰에는 해당 대상에 맞는 별도 빌드가 필요하다.
+두 기기를 시험할 때는 같은 Firebase 프로젝트 설정을 사용해 각각 실행한다. 별도의 로그인 화면 없이 홈으로 시작하며, 즐겨찾기·동기화 기능을 사용할 때 기기별 익명 계정으로 연결한다.
+
+저장 공간이 작은 x86_64 에뮬레이터용 빌드·설치 명령은 `app/`에서 다음과 같다. 이 APK는 개발용 서명을 사용하며 ARM 휴대폰에는 별도 대상 빌드가 필요하다.
+
+```powershell
+flutter build apk --release --target-platform android-x64 --split-per-abi --dart-define-from-file=../.env.local
+adb -s <android-device-id> install -r build/app/outputs/flutter-apk/app-x86_64-release.apk
+```
+
+자동 검사도 `app/`에서 시작한다. 서버 규칙 시험에는 Node.js·npm과 Java 21이 필요하며 로컬 `demo-sky-state`의 Firestore Emulator(127.0.0.1:8085)를 사용한다.
 
 ```powershell
 flutter analyze
 flutter test
-flutter build apk --release --target-platform android-x64 --split-per-abi --dart-define-from-file=../.env.local
-adb -s <android-device-id> install -r build/app/outputs/flutter-apk/app-x86_64-release.apk
-adb -s <android-device-id> shell am start -n kr.skystate.sky_state/.MainActivity
+cd ../backend
+npm ci --ignore-scripts
+npm test
 ```
 
-검증 기기의 ID는 `emulator-5558`이었다. 다른 기기에서는 실제 ID로 바꾼다. 최소 Android SDK는 24이며 API 24·iOS·ARM 실기기에서 실행했다고 주장하지 않는다. 기존 Windows 환경의 Java 임시 소켓 문제는 실행 세션에서만 `JAVA_TOOL_OPTIONS`를 설정해 처리했다. 오류가 없는 환경에서는 이 추가 설정이 필요 없다.
+Windows에서 Java의 `UnixDomainSockets` / `Invalid argument: connect` 오류가 발생하면 짧은 영문 임시 경로를 만들고 **현재 PowerShell 세션에만** 설정한 뒤 실패한 명령을 다시 실행한다. 이번 검증에서도 이 방법을 사용했다.
 
-`pubspec.lock`과 `app/android/gradle/wrapper/gradle-wrapper.properties`를 포함한다. Gradle Wrapper는 9.3.1로 고정되어 있다. `pubspec.yaml`에 Dart SDK `3.13.4`와 Flutter SDK `3.47.5` 조건을 명시했다. 해당 Flutter SDK로 프로젝트 메타데이터를 다시 생성하고 잠금 파일을 해결했다. 앱의 조회·화면 기능 코드는 기존 단계와 같다.
+```powershell
+New-Item -ItemType Directory -Force C:\Temp\sky-state-java | Out-Null
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+$env:JAVA_TOOL_OPTIONS = '-Djdk.net.unixdomain.tmpdir=C:/Temp/sky-state-java'
+```
 
 ## 확인 방법
 
-### 조회 조건 변경
+### 추가·삭제
 
-- 조작: 초기 화면에서 지역 검색을 열어 `Seoul Jung-gu`와 `Busan Jung-gu`를 각각 검색·선택한다. 부산 중구 선택 후 앱을 종료하고 다시 실행한다.
-- 기대 결과: 상위 지역을 포함한 후보를 표시하며 선택 지역의 실제 대기질·현재 기온을 조회한다. 재실행 시 마지막 선택 지역을 복원하고 최신 자료를 다시 조회한다.
-- 스크린샷: 02_search_seoul.png, 04_seoul_detail.png, 06_search_busan.png, 07_busan_detail.png, 08_restored.png
+- 조작: A에서 `Seoul Jung-gu`를 검색해 서울 중구 상세의 하트를 누른다. 부산 중구도 추가하고 즐겨찾기 탭에서 목록을 확인한다. 저장 지역의 삭제 버튼을 누른다.
+- 기대 결과: 서버 저장 확인 후 목록·하트·개수가 바뀐다. 같은 지역을 중복 저장하지 않으며 공유 목록 전체의 최대 개수는 20개다. 마지막 지역을 삭제하면 빈 목록 안내가 나온다. 농도·기온은 저장된 지역 ID에 대해 실제 API에서 조회한다.
+- 스크린샷: 03_a_favorites.png, 07_a_after_b_delete.png, 09_a_after_recovery.png
 
-### 로딩·오류·빈 결과
+### 기기 간 동기화
 
-- 조작: 상세 화면에서 새로고침한다. 검색창에서 `zzzzzz`를 입력한다. 통신을 차단하고 다시 조회한다.
-- 기대 결과: 조회 중 로딩, 검색 후보가 없을 때 빈 결과, 요청 실패 시 오류 안내가 서로 구분된다. 검색 지우기·수정과 재시도 등 다음 행동을 제공한다. 이전 수치를 새 조회 결과로 표시하지 않는다.
-- 스크린샷: 03_loading.png, 09_empty_search.png, 10_offline_error.png
+- 조작: A에서 서울 중구·부산 중구를 저장한다. B의 초기 목록이 비어 있는지 확인한다. A의 설정 → 기기 간 동기화 → 새 코드 발급에서 생성한 코드를 B의 코드 입력에 넣고 연결·확인을 누른다. B에서 부산 중구를 삭제하고 A를 확인한다. 통신 복구 시험 후 B에서 서울 중구를 다시 추가하고 앱을 재실행한다.
+- 기대 결과: 서로 다른 익명 계정이 같은 목록의 구성원이 되어 두 기기에 같은 지역이 표시된다. B의 추가·삭제가 A에 반영되고 B 재실행 후에도 연결한 목록이 복원된다. 다른 목록에 연결할 때 기존 목록을 자동 병합·삭제하지 않는다.
+- 스크린샷: 03_a_favorites.png, 04_b_before_link.png, 05_sync_entry.png, 06_b_after_link.png, 07_a_after_b_delete.png, 10_b_restored.png
 
-### 비행기 모드 오류 안내
+코드는 6자리 영숫자이며 서버 시각 기준 10분 동안 한 번만 사용한다. 코드 소비·구성원 등록·목록 전환은 한 트랜잭션으로 처리한다. 연결 후에는 구성원 권한으로 접근한다. 새 코드 발급은 기존 연결을 유지하며, 소유 기기는 다른 기기의 접근을 해제할 수 있다.
 
-- 조작: Android 에뮬레이터의 비행기 모드를 켜고 Wi-Fi·모바일 데이터를 끈다. 상세 재시도를 반복하고 지역 검색도 실행한다. 통신을 복원한 뒤 다시 지역을 조회한다.
-- 기대 결과: 앱이 종료되지 않고 인터넷 오류와 재시도를 표시한다. 오프라인에서도 로컬 지역 후보 검색은 가능하며 실제 수치는 통신 복구 후 다시 조회한다.
-- 스크린샷: 10_offline_error.png, 11_offline_search.png, 12_recovered.png
+### 익명 인증·실패 안내
 
-### README 상태 처리·상태 전이·확인 방법·실행 절차
+- 조작: 이메일·전화번호 입력 없이 두 기기에서 즐겨찾기를 사용한다. B에 서울 중구가 저장된 상태에서 비행기 모드를 켜고 Wi-Fi·모바일 데이터를 끈 뒤 삭제와 재시도를 총 3회 시도한다. 통신을 복구하고 다시 시도한다. 이후 A에서 B의 접근을 해제한다.
+- 기대 결과: 통신 차단 중 실패 안내·재시도가 표시되고 마지막으로 확인한 목록과 앱 프로세스가 유지된다. 복구 후 삭제가 서버에 저장되어 A에도 반영된다. 권한을 해제하면 B에서 보호된 목록이 숨겨지고 권한 안내가 나온다.
+- 스크린샷: 08_b_save_failure.png, 09_a_after_recovery.png, 11_b_access_revoked.png
 
-- 조작: 이 README의 상태 처리·전이 표와 실행 절차를 읽고 지정 SDK에서 앱을 실행한다. 지역 선택·새로고침·실패 후 재시도 흐름을 따라간다.
-- 기대 결과: 대기 → 로딩 → 성공·자료 없음·실패의 상태 구분과 재시도·조건 변경 전이가 설명되어 있다. `실행 절차`·`확인 방법` 절에 명령·SDK·기기·조작·기대 결과·캡처·시험 조건이 있다.
-- 스크린샷: 01_home.png, 03_loading.png, 10_offline_error.png, 12_recovered.png
+서버 확인 전 저장 성공으로 표시하지 않는다. 처리 결과가 불명확하면 성공·실패를 단정하지 않고 연결 상태 확인을 제공한다. Firestore 디스크 영속 캐시는 사용하지 않으며 실행 중 마지막 확인 목록은 메모리에 유지한다. 앱 데이터 삭제로 익명 계정을 잃고 다른 연결 기기도 없다면 기존 목록의 계정 복구를 제공하지 않는다.
 
-### 민감정보 없음
+### README BaaS 설명
 
-- 조작: ZIP의 `.env.example`, 소스·지역 자료·캡처를 확인한다. 실제 설정 파일·비밀키·토큰·실명·연락처가 포함되었는지 확인한다.
-- 기대 결과: 검색 자료는 공개 지역 이름·대표 좌표이며 개인정보를 입력하거나 저장하지 않는다. `.env.example`에는 두 플레이스홀더만 있고 실제 설정·비밀값·개인정보는 제출물에 없다.
-- 스크린샷: 02_search_seoul.png, 05_source.png, 09_empty_search.png
+- 조작: 아래 서비스 선택 이유와 접근 구조를 읽고, 실행할 Firebase 프로젝트의 익명 로그인·Firestore 규칙을 확인한다.
+- 기대 결과: Firebase 익명 인증으로 기기별 사용자를 식별하고 Cloud Firestore 실시간 구독으로 같은 목록을 동기화한다. 서버 규칙은 본인 프로필·권한이 있는 목록만 허용하며 전체 컬렉션 목록 조회, 비구성원의 목록 접근과 개수 제한 우회를 막는다.
+- 스크린샷: 06_b_after_link.png, 12_firestore_rules.jpg
 
-시험 데이터: `app/assets/regions_kr.json`의 공개 지명·대표 좌표 277개와 실제 Open-Meteo 현재 대기질·기온 응답. 실제 검색은 `Seoul Jung-gu`, `Busan Jung-gu`, 빈 결과는 `zzzzzz`로 확인했다. 한글·영문 정규화, null·0·단위·서버 오류 등의 경계는 `app/test/`의 자동 시험으로도 확인한다.
-
-네트워크: 정상 조회는 온라인, 실패·오프라인 후보 검색은 에뮬레이터 비행기 모드 ON 및 Wi-Fi·모바일 데이터 OFF에서 확인했다. 로딩 캡처에 기기 네트워크 지연을 사용했다면 정확한 조건은 `screenshots/README.md`에 기록한다. 시험 후 통신 설정을 복원하며 노트북의 네트워크 설정은 바꾸지 않는다.
-
-빈 결과 캡처는 실제 검색 결과 없음이다. 실제 공급자의 농도 누락·HTTP 503·지연 응답을 강제로 발생시킨 화면으로 표시하지 않는다. 소스·설정·문서 항목은 캡처와 함께 해당 파일을 직접 확인한다.
-
-## 실행 검사
-
-2026-11-26에는 지정 SDK 조건을 유지한 11월 24일 수정본을 기준으로 API 주소의 임시 호스트 검사 한 줄을 수정했다. Dart가 호스트를 소문자로 정규화하므로 `contains('REPLACE')`를 `contains('replace')`로 변경했다. 대문자·소문자·혼합 표기의 임시 호스트 3건을 설정으로 허용하는 오류를 수정 전 시험에서 재현했고, 수정 후에는 설정 오류로 차단됨을 확인했다. 의존성 해결, 정적 분석, 자동 시험 28개(기존 22개 + 설정 검사 6개), Android x86_64 release 빌드를 다시 확인했다. 기기 실행·실제 API·통신 실패 시험과 스크린샷은 기존 2026-11-18 기록이며 이번에는 다시 실행하지 않았다.
-
-| 항목 | 결과 |
+| 용도 | 선택과 이유 |
 | --- | --- |
-| 의존성·잠금 파일 | 지정 Dart에서 `flutter pub get` 성공. 해결된 `pubspec.lock` 포함 |
-| 정적 분석 | `flutter analyze` 종료 코드 0 |
-| 자동 시험 | `flutter test` 28개 통과. 기존 22개와 API 주소 설정 검사 6개 |
-| Android 빌드 | x86_64 release APK 빌드 성공 |
-| Android 실행 | 앱 1.1.0, Android 16 / API 36 설치·실행 확인 |
-| 실제 API | 지역 선택·실제 농도·단위·시각·출처·모델 안내 확인 |
-| 통신 실패·복구 | 오류·재시도 안내, 동일 앱 프로세스 유지, 통신 복구 후 조회 확인 |
-| 캡처 | 실제 앱 원본 PNG 12장, 각 2MB 이하. 촬영 조건은 `screenshots/README.md` |
-| 제출 파일 검사 | 필수 파일·캡처 참조·잠금 파일·설정 플레이스홀더·민감값 패턴·ZIP 무결성 검사 |
+| 익명 인증 | Firebase Authentication: 이메일·비밀번호 없이 기기별 UID를 발급한다. UID를 다른 기기로 복사하지 않는다. |
+| 클라우드 저장 | Cloud Firestore: 실시간 구독·트랜잭션·Security Rules를 사용한다. `profiles/{uid}`, `favoriteGroups/{id}`, `syncInvites/{code}`로 프로필·공유 목록·일회용 코드를 구분한다. 즐겨찾기에는 지역 ID를 저장한다. |
+| 현재 대기질 | Open-Meteo Air Quality API: 키 없이 현재 PM10·PM2.5 CAMS 모델 자료를 조회한다. 농도·단위·등급·데이터 기준 시각·출처를 함께 표시한다. |
+| 현재 날씨·7일 예보 | Open-Meteo Weather API: 현재 기온·체감온도·습도·날씨와 오늘 포함 7일 최고/최저 기온을 조회한다. 일별 날짜는 한국 시간 기준이다. 미래 미세먼지 예보와는 별개다. |
 
-가상 응답을 이용한 자동 시험과 실제 Android·API 시험은 구분한다. iOS, ARM 실물 기기, API 24 기기, 장시간 운영과 정량 성능은 미검증이다. 이번 수정은 API 주소의 임시 호스트 검사, 회귀 시험과 검증 문서에 한정했다. SDK 조건·잠금 파일·화면·데이터 조회·기존 스크린샷은 11월 24일 수정본과 같다.
+Firebase는 **Spark 무료 범위**의 익명 인증·Firestore Standard·Security Rules를 사용한다. 결제 계정, Cloud Functions, Storage, TTL 자동 삭제는 사용하지 않는다. 초대 만료는 규칙의 서버 시각 검사로 처리한다. 무료 한도 내 사용이며 무제한 사용을 보장하지 않는다. [Firebase 요금제](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans), [Firestore 할당량](https://firebase.google.com/docs/firestore/quotas)
 
-### 실행 중 관찰한 기온 부분 실패
+Open-Meteo 무료 API는 비상업·교육용으로 사용하며 호출 제한을 준수해야 한다. 앱에는 자동 주기 갱신이 없고 Open-Meteo / CAMS·Copernicus 출처와 CC BY 4.0을 표시한다. 실제 관측값으로 표현하지 않으며 누락값을 0으로 바꾸지 않는다. [이용 조건](https://open-meteo.com/en/terms), [호출 한도](https://open-meteo.com/en/pricing)
 
-첫 기본 목록 조회에서 기온 요청이 10초 안에 끝나지 않아 기온 영역에 실패·재시도 안내가 표시되었다(`01_home.png`). 이때 성공한 대기질은 유지되었다. 이후 서울 중구와 부산 중구를 조회해 각각 7.3°C·12.8°C의 실제 응답을 확인했고, 통신 복구 후에도 정상 조회했다. 농도·기온은 조회 시점에 따라 달라진다. 외부 공급자의 응답을 조작하거나 실패 화면을 합성한 결과가 아니다.
+### .env.example만 제출
 
-## 프로젝트 구조와 제출 제외 대상
+- 조작: ZIP 최상위 `.env.example`의 6개 항목이 모두 `REPLACE_WITH_...`인지 확인한다. 실제 설정·서명 키·서비스 계정 파일과 빌드·설치 폴더가 ZIP에 없는지 확인한다.
+- 기대 결과: 설정 예시는 플레이스홀더만 포함한다. 실행 값은 개인 `.env.local`에서 Dart define으로 전달되며 소스·제출물에 포함되지 않는다. 필요한 잠금 파일과 Firestore 규칙·시험 소스는 포함된다.
+- 스크린샷: 해당 없음(제출 파일 확인 항목)
 
-```text
-app/                   Flutter 소스·Android 프로젝트·시험·잠금 파일
-README.md              화면 구성·데이터·설정·실행·확인 방법
-.env.example           실제 값 없는 설정 예시
-screenshots/           순서 번호를 붙인 실제 PNG와 촬영 조건
-SUBMISSION_MANIFEST.json  제출 파일별 SHA-256
-```
+| 설정 이름 | 공개 범위·용도 |
+| --- | --- |
+| `API_BASE_URL`, `WEATHER_API_BASE_URL` | 공개 HTTPS API 주소. 키 없는 서비스이며 실제 실행 주소는 로컬 설정으로 분리한다. |
+| `FIREBASE_API_KEY`, `FIREBASE_APP_ID`, `FIREBASE_PROJECT_ID`, `FIREBASE_MESSAGING_SENDER_ID` | Firebase Android 클라이언트 식별 설정. 서버 비밀키가 아니며 APK에서 추출할 수 있다. |
 
-실제 `.env`·`.env.local`, `local.properties`, `.dart_tool/`, `build/`, `.gradle/`, `node_modules/`, `Pods/`, `DerivedData/`, `.local/`, IDE 캐시, APK/AAB, 로그, 인증 토큰·서비스 계정·서명 키와 불필요한 base64 생성물은 제외한다. Gradle Wrapper JAR은 프로젝트 실행용 파일이며 포함해도 되는 선택 파일이다.
+공개 클라이언트 설정을 숨기는 것으로 데이터 접근을 보호하지 않는다. 인증·서버 규칙의 구성원 권한으로 제한한다. API 주소는 HTTPS·443 포트만 허용하며 사용자 정보·쿼리·프래그먼트와 리다이렉트를 허용하지 않는다. [Firebase API 키의 역할](https://firebase.google.com/docs/projects/api-keys)
 
-선택 항목인 프롬프트 로그는 이번 제출본에서 제외했다. 기존 제출 ZIP·원본 PDF·현재 3단계 작업은 별도로 보존했다. 이 제출본에는 해당 단계의 기능만 포함한다.
+**유효한 연결 코드를 먼저 아는 사람은 연결할 수 있다.** 10분·한 번 사용·구성원 권한·접근 해제로 제한하지만 서버 전체의 IP별 남용 방지와 App Check는 적용하지 않았다. 공개 운영 전 보완할 부분이다.
+
+제출 제외: 실제 `.env`·`.env.local`, `google-services.json`, `firebase_options.dart`, `.firebaserc`, `local.properties`, 서비스 계정·서명 키·토큰, `.local/`, `.dart_tool/`, `build/`, `.gradle/`, `node_modules/`, IDE 캐시, APK/AAB, 로그. 선택 항목인 프롬프트 로그도 포함하지 않는다.
+
+### 입력 데이터·스크린샷에 실제 개인정보 없음
+
+- 조작: 시험 지역과 `screenshots/`의 01~12번 화면을 확인한다. 이름·이메일·연락처 등 실제 개인정보나 인증·연결 코드가 포함되어 있는지 확인한다.
+- 기대 결과: 시험 입력은 공개 지역 이름·지역 ID이며 익명 인증을 사용한다. 앱 화면 11장과 Firestore 규칙 화면 1장은 실제 실행·조회 화면이다. 활성 연결 코드는 촬영하지 않았고 콘솔 캡처는 규칙 패널만 포함한다. 각 PNG/JPG는 2MB 이하이며 총 12장이다.
+- 스크린샷: 01_home.png, 03_a_favorites.png, 05_sync_entry.png, 06_b_after_link.png, 08_b_save_failure.png, 12_firestore_rules.jpg
+
+### README 실행 절차·확인 방법 절
+
+- 조작: 위 실행 절차로 앱을 켜고, 확인 방법의 조작을 순서대로 수행한다. 각 항목의 실제 화면을 명시된 캡처와 비교하고 필요하면 자동 검사를 실행한다.
+- 기대 결과: 지정 SDK·잠금 파일로 실행 환경을 재현할 수 있고, 기능·실패 처리·접근 권한의 확인 방법과 실제 검증 범위를 구분할 수 있다. API 수치는 조회 시각에 따라 달라진다.
+- 스크린샷: 01_home.png, 02_weather_forecast.png, 06_b_after_link.png, 08_b_save_failure.png, 11_b_access_revoked.png
+
+2026-11-26에는 지정 SDK 조건을 유지한 11월 24일 수정본을 기준으로 API 주소의 임시 호스트 검사 한 줄을 수정했다. Dart가 호스트를 소문자로 정규화하므로 `contains('REPLACE')`를 `contains('replace')`로 변경했다. 대문자·소문자·혼합 표기의 임시 호스트 차단과 기존 주소 검사를 확인하는 시험 6개를 추가했다. 의존성 해결, 정적 분석, Flutter 자동 시험 45개(기존 39개 + 설정 검사 6개), Android x86_64 release 빌드를 확인했다. 기기 실행·동기화·보안 규칙 시험·스크린샷은 기존 2026-11-18 기록이며 이번에는 다시 시험하지 않았다.
+
+| 검사 | 결과 |
+| --- | --- |
+| 지정 SDK 의존성 해결·정적 분석 | Flutter 3.47.5 / Dart 3.13.4에서 성공, 분석 문제 없음 |
+| Flutter 자동 시험 | 45개 통과. 기존 39개와 API 주소 설정 검사 6개 |
+| 로컬 Firestore 규칙 시험 | 8개 통과. 비구성원 접근 거부, 만료·재발급·일회 사용, 동시 연결, 최대 20개·중복 방지, 접근 해제 포함 |
+| Android 빌드·설치 | 2026-11-26 x86_64 release 빌드 성공. 두 기기 설치·실행은 2026-11-18 기록 |
+| 실제 API·UI | 대기질 홈, 서울 중구의 현재 날씨·7일 예보 표시 확인 |
+| 실제 두 기기 동기화 | A의 2개 지역 저장 → B 코드 연결, B 삭제 → A 반영, B 재추가 → A 반영 확인 |
+| 실패·복구 | B 통신 차단 중 저장 실패 3회·기존 목록·프로세스 유지, 복구 후 재시도·A 반영 확인 |
+| 연결 유지·접근 해제 | B 재실행 후 연결 목록 복원, A의 접근 해제 후 B의 보호 목록 숨김 확인 |
+| 제출 구성 | 11개 실제 캡처·용량·파일명 참조, 필수 파일·잠금 파일, 실제 설정 제외, ZIP 무결성 검사 |
+
+실제 두 기기 반영은 확인했지만 **3초 이내 반영의 정량 측정**은 하지 않았다. iOS·ARM 실물 휴대폰·API 24 기기 실행과 장시간 운영은 미검증이다. 누락값·잘못된 응답·320×640 및 글자 배율 1.6 등 경계는 자동 시험 범위이며 실제 공급자 응답을 강제로 만들어 시험한 것은 아니다. 검증용 기기 첫 부팅 중 Android 시스템 응답 지연이 있었고 안정화 후 위 앱 시험을 수행했다.
+
+시험 데이터: `app/assets/regions_kr.json`의 공개 지역 목록, 검색어 `Seoul Jung-gu`·`Busan Jung-gu`, 기본 서울·부산·제주, 검증용 익명 계정 2개. 농도·날씨는 실제 API 응답이고 더미 수치를 사용하지 않는다. 자동 시험의 가상 응답은 `app/test/`, `backend/test/`에 분리한다.
+
+네트워크: 일반 조회·익명 인증·저장·동기화에는 인터넷을 사용한다. 실패 시험에서는 B의 비행기 모드를 켜고 Wi-Fi·모바일 데이터를 모두 끈 뒤 원래 상태로 복구했다. 로컬 규칙 시험은 에뮬레이터를 사용하며 실제 Firebase 규칙을 배포하지 않는다. 화면의 데이터 기준 시각에는 시간대 오프셋을 표시하고, 일별 예보 날짜는 한국 시간(KST)을 기준으로 한다.

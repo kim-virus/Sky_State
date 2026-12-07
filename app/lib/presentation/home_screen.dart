@@ -8,14 +8,25 @@ import 'strings.dart';
 import 'search_screen.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({required this.controller, super.key});
+  const HomeScreen({
+    required this.controller,
+    this.onFavorites,
+    this.onSettings,
+    super.key,
+  });
   final AirQualityController controller;
+  final VoidCallback? onFavorites;
+  final VoidCallback? onSettings;
 
   void openRegion(BuildContext context, Region region) {
     controller.select(region);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => DetailScreen(region: region, controller: controller),
+        builder: (_) => DetailScreen(
+          region: region,
+          controller: controller,
+          onManageFavorites: onFavorites,
+        ),
       ),
     );
   }
@@ -31,7 +42,17 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text(Strings.appName)),
+    appBar: AppBar(
+      title: const Text(Strings.appName),
+      actions: [
+        IconButton(
+          onPressed: onSettings,
+          tooltip: '설정',
+          icon: const Icon(Icons.settings_outlined),
+        ),
+        const SizedBox(width: 12),
+      ],
+    ),
     body: SafeArea(
       child: Center(
         child: ConstrainedBox(
@@ -41,17 +62,24 @@ class HomeScreen extends StatelessWidget {
             builder: (context, _) => ListView(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
               children: [
-                Text(
-                  Strings.tagline,
-                  style: Theme.of(context).textTheme.headlineSmall,
+                WhiteCard(
+                  onTap: () => search(context),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(Icons.search, color: Color(0xFF465E75)),
+                      SizedBox(width: 12),
+                      Expanded(child: Text('도시 또는 지역 검색')),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 8),
-                const Text(Strings.chooseRegion),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: () => search(context),
-                  icon: const Icon(Icons.search),
-                  label: const Text(Strings.search),
+                const SizedBox(height: 12),
+                Text(
+                  Strings.modelDataNotice,
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
                 if (controller.storageFailed) ...[
                   const SizedBox(height: 12),
@@ -67,13 +95,9 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                 ],
-                const SizedBox(height: 20),
-                Text(
-                  Strings.selectedRegion,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
                 const SizedBox(height: 12),
                 RegionCard(
+                  featured: true,
                   region: controller.selected,
                   state: controller.stateOf(controller.selected),
                   onSelect: () => openRegion(context, controller.selected),
@@ -85,9 +109,7 @@ class HomeScreen extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 12),
-                for (final region in Region.defaults.where(
-                  (r) => r.id != controller.selected.id,
-                )) ...[
+                for (final region in Region.defaults) ...[
                   RegionCard(
                     key: ValueKey('region-${region.id}'),
                     region: region,

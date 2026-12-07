@@ -43,11 +43,14 @@ void main() {
       final repo = FakeRepository();
       await tester.pumpWidget(SkyStateApp(repository: repo));
       await tester.pumpAndSettle();
-      expect(find.text('자료 없음'), findsWidgets);
+      expect(find.textContaining('자료 없음', findRichText: true), findsWidgets);
       expect(tester.takeException(), isNull);
       await tester.tap(find.text('서울').first);
       await tester.pumpAndSettle();
-      expect(find.text('서울 · 대기 정보 상세'), findsOneWidget);
+      expect(
+        find.descendant(of: find.byType(AppBar), matching: find.text('서울')),
+        findsOneWidget,
+      );
       expect(find.text('판단 불가'), findsWidgets);
       expect(tester.takeException(), isNull);
       await tester.pageBack();

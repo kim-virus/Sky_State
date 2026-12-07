@@ -1,5 +1,6 @@
 import '../domain/air_quality.dart';
 import '../domain/air_quality_repository.dart';
+import '../domain/weather.dart';
 
 /// Keep UI copy together for a later localization stage.
 abstract final class Strings {
@@ -57,10 +58,40 @@ abstract final class Strings {
   static const formatTitle = '자료를 읽을 수 없습니다';
   static const idleTitle = '대기 정보를 조회해 주세요';
   static const weather = '현재 기온';
-  static const weatherSource = '기온 출처: Open-Meteo · CC BY 4.0';
-  static const weatherNotice = '기온도 날씨 모델의 현재 시점 추정값입니다.';
+  static const currentWeather = '현재 날씨';
+  static const weatherSource = '날씨 출처: Open-Meteo · CC BY 4.0';
+  static const weatherNotice = '현재 날씨는 모델 추정값이며 관측값이 아닙니다.';
   static const weatherMissing = '현재 기온 자료가 없습니다';
-  static const weatherFailure = '기온 정보를 가져오지 못했습니다';
+  static const weatherFailure = '날씨 정보를 가져오지 못했습니다';
+  static const apparentTemperature = '체감온도';
+  static const humidity = '습도';
+  static const forecast = '7일 날씨 예보';
+  static const forecastHelp = '오늘 포함 · 한국 시간(KST) 기준\n좌우로 넘겨 날짜별 예보를 확인하세요.';
+  static const forecastEmpty = '제공된 날씨 예보가 없습니다.';
+  static const forecastFailure = '날씨 예보를 읽지 못했습니다. 현재 날씨는 아래 기준 시각의 자료입니다.';
+  static const forecastPartial = '일부 날짜 또는 항목의 예보 자료가 없습니다.';
+  static const forecastNotice = '날씨 모델의 예측 자료이며 이후 갱신될 수 있습니다.';
+  static const forecastFetchedAt = '예보 조회 시각';
+  static const currentWeatherTime = '현재 날씨 데이터 기준 시각';
+  static const today = '오늘';
+  static const maximum = '최고';
+  static const minimum = '최저';
+
+  static String condition(WeatherCondition value) => switch (value) {
+    WeatherCondition.clear => '맑음',
+    WeatherCondition.mainlyClear => '대체로 맑음',
+    WeatherCondition.partlyCloudy => '구름 조금',
+    WeatherCondition.overcast => '흐림',
+    WeatherCondition.fog => '안개',
+    WeatherCondition.drizzle => '이슬비',
+    WeatherCondition.freezingRain => '어는 비',
+    WeatherCondition.rain => '비',
+    WeatherCondition.showers => '소나기',
+    WeatherCondition.snow => '눈',
+    WeatherCondition.snowShowers => '소낙눈',
+    WeatherCondition.thunderstorm => '뇌우',
+    WeatherCondition.unknown => '날씨 정보 없음',
+  };
   static const storageFailure =
       '선택 지역을 저장하거나 복원하지 못했습니다. 다음 실행에서는 기본 지역이 표시될 수 있습니다.';
   static const saveAgain = '지역 저장 재시도';

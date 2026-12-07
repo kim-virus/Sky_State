@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:sky_state/presentation/strings.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sky_state/data/region_catalog.dart';
@@ -55,7 +57,7 @@ class ImmediateAir implements AirQualityRepository {
 
 class FailingWeather implements WeatherRepository {
   @override
-  Future<CurrentWeather> fetch(Region r) async =>
+  Future<WeatherReport> fetch(Region r) async =>
       throw const AirQualityFailure(FailureKind.service);
   @override
   void close() {}
@@ -202,7 +204,7 @@ void main() {
     },
   );
 
-  test('weather null differs from zero; units/time validated; no future series requested', () async {
+  test('weather null differs from zero; current units/time validated; weather-only daily series requested', () async {
     Map<String, dynamic> sample(Object? temperature) => {
       'current_units': {'time': 'unixtime', 'temperature_2m': '°C'},
       'current': {'time': 1700000000, 'temperature_2m': temperature},
@@ -231,8 +233,13 @@ void main() {
       },
     );
     await repo.fetch(catalog.search('Seoul Jung-gu').first);
-    expect(requested!.queryParameters['current'], 'temperature_2m');
-    expect(requested!.queryParameters.containsKey('daily'), false);
+    expect(requested!.queryParameters['current'], contains('temperature_2m'));
+    expect(
+      requested!.queryParameters['daily'],
+      'weather_code,temperature_2m_max,temperature_2m_min',
+    );
+    expect(requested!.queryParameters['forecast_days'], '7');
+    expect(requested!.queryParameters['timezone'], 'Asia/Seoul');
     expect(requested!.queryParameters.containsKey('hourly'), false);
     repo.close();
   });
@@ -289,7 +296,7 @@ void main() {
           await tester.pump();
           expect(find.text('SHOULD NOT SHOW SUCCESS'), findsNothing);
           if (phase == RequestPhase.loading) {
-            expect(find.byType(CircularProgressIndicator), findsOneWidget);
+            expect(find.text(Strings.loading), findsOneWidget);
             expect(find.text('다시 시도'), findsNothing);
           } else {
             expect(find.byType(CircularProgressIndicator), findsNothing);

@@ -5,6 +5,7 @@ import '../data/region_catalog.dart';
 import '../domain/region.dart';
 import 'air_quality_widgets.dart';
 import 'strings.dart';
+import 'navigation.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({required this.catalog, super.key});
@@ -35,7 +36,42 @@ class _SearchScreenState extends State<SearchScreen> {
     final query = _input.text.trim();
     final results = widget.catalog?.search(query) ?? <Region>[];
     return Scaffold(
-      appBar: AppBar(title: const Text(Strings.search)),
+      bottomNavigationBar: AppNavigationScope.of(context) == null ? null : const AppNavigationBar(closeRoute: true),
+      appBar: AppBar(
+        toolbarHeight: 92,
+        title: TextField(
+          key: const ValueKey('region-search'),
+          controller: _input,
+          focusNode: _focus,
+          autofocus: true,
+          maxLength: 50,
+          maxLengthEnforcement: MaxLengthEnforcement.enforced,
+          textInputAction: TextInputAction.search,
+          onChanged: (_) => setState(() => _submitted = false),
+          onSubmitted: (_) {
+            setState(() => _submitted = true);
+            _focus.unfocus();
+          },
+          decoration: InputDecoration(
+            labelText: Strings.search,
+            counterText: '',
+            isDense: true,
+            hintText: Strings.searchHint,
+            filled: true,
+            fillColor: Colors.white,
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: IconButton(
+              onPressed: clear,
+              tooltip: Strings.clearSearch,
+              icon: const Icon(Icons.close),
+            ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+            errorText: _submitted && query.isEmpty
+                ? Strings.searchLength
+                : null,
+          ),
+        ),
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -43,38 +79,6 @@ class _SearchScreenState extends State<SearchScreen> {
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                TextField(
-                  key: const ValueKey('region-search'),
-                  controller: _input,
-                  focusNode: _focus,
-                  autofocus: true,
-                  maxLength: 50,
-                  maxLengthEnforcement: MaxLengthEnforcement.enforced,
-                  textInputAction: TextInputAction.search,
-                  onChanged: (_) => setState(() => _submitted = false),
-                  onSubmitted: (_) {
-                    setState(() => _submitted = true);
-                    _focus.unfocus();
-                  },
-                  decoration: InputDecoration(
-                    labelText: Strings.search,
-                    hintText: Strings.searchHint,
-                    filled: true,
-                    fillColor: Colors.white,
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: IconButton(
-                      onPressed: clear,
-                      tooltip: Strings.clearSearch,
-                      icon: const Icon(Icons.close),
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    errorText: _submitted && query.isEmpty
-                        ? Strings.searchLength
-                        : null,
-                  ),
-                ),
                 const Text(Strings.searchHelp),
                 const SizedBox(height: 4),
                 Text(

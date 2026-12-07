@@ -1,0 +1,127 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function anonymous() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+    function groupPath(id) {
+      return /databases/$(database)/documents/favoriteGroups/$(id);
+    }
+    function invitePath(code) {
+      return /databases/$(database)/documents/syncInvites/$(code);
+    }
+    function profilePath(uid) {
+      return /databases/$(database)/documents/profiles/$(uid);
+    }
+    function member(data) {
+      return anonymous() && request.auth.uid in data.members
+        && data.members[request.auth.uid] == true;
+    }
+    function validRegions(ids) {
+      // Valid IDs from the bundled region catalog; no arbitrary payloads.
+      return ids is list && ids.size() <= 20 && ids.toSet().size() == ids.size()
+        && ids.toSet().hasOnly(allowedRegions());
+    }
+    function allowedRegions() {
+      return ["busan", "geonames-12041368", "geonames-12041369", "geonames-1832256", "geonames-1832311", "geonames-1832426", "geonames-1832500", "geonames-1832536", "geonames-1832561", "geonames-1832577", "geonames-1832581", "geonames-1832611", "geonames-1832656", "geonames-1832697", "geonames-1832742", "geonames-1832757", "geonames-1832770", "geonames-1832797", "geonames-1832808", "geonames-1832824", "geonames-1832832", "geonames-1832908", "geonames-1833099", "geonames-1833276", "geonames-1833493", "geonames-1833594", "geonames-1833704", "geonames-1833742", "geonames-1833753", "geonames-1833760", "geonames-1833762", "geonames-1833775", "geonames-1833782", "geonames-1833787", "geonames-1834199", "geonames-1834245", "geonames-1834262", "geonames-1834284", "geonames-1834308", "geonames-1834328", "geonames-1834758", "geonames-1834820", "geonames-1834884", "geonames-1834945", "geonames-1834970", "geonames-1835224", "geonames-1835327", "geonames-1835409", "geonames-1835551", "geonames-1835646", "geonames-1835649", "geonames-1835889", "geonames-1836091", "geonames-1836130", "geonames-1836279", "geonames-1836339", "geonames-1836534", "geonames-1836630", "geonames-1836645", "geonames-1836701", "geonames-1836710", "geonames-1837286", "geonames-1837364", "geonames-1837700", "geonames-1837894", "geonames-1838341", "geonames-1838467", "geonames-1838507", "geonames-1838715", "geonames-1838721", "geonames-1838730", "geonames-1838737", "geonames-1838749", "geonames-1838893", "geonames-1839068", "geonames-1839102", "geonames-1839430", "geonames-1839869", "geonames-1840209", "geonames-1840374", "geonames-1840378", "geonames-1840450", "geonames-1840535", "geonames-1840941", "geonames-1840979", "geonames-1841063", "geonames-1841147", "geonames-1841277", "geonames-1841596", "geonames-1841597", "geonames-1841610", "geonames-1841773", "geonames-1841791", "geonames-1841808", "geonames-1841809", "geonames-1841893", "geonames-1841975", "geonames-1841986", "geonames-1842015", "geonames-1842023", "geonames-1842149", "geonames-1842170", "geonames-1842211", "geonames-1842218", "geonames-1842486", "geonames-1842514", "geonames-1842515", "geonames-1842555", "geonames-1842615", "geonames-1842714", "geonames-1842752", "geonames-1842780", "geonames-1842799", "geonames-1842853", "geonames-1842854", "geonames-1842942", "geonames-1843125", "geonames-1843128", "geonames-1843136", "geonames-1843140", "geonames-1843154", "geonames-1843160", "geonames-1843543", "geonames-1843561", "geonames-1843583", "geonames-1843663", "geonames-1843700", "geonames-1843839", "geonames-1844173", "geonames-1844190", "geonames-1844239", "geonames-1844410", "geonames-1844532", "geonames-1844537", "geonames-1844557", "geonames-1844748", "geonames-1844784", "geonames-1844834", "geonames-1845017", "geonames-1845032", "geonames-1845068", "geonames-1845069", "geonames-1845105", "geonames-1845106", "geonames-1845134", "geonames-1845344", "geonames-1845453", "geonames-1845490", "geonames-1845501", "geonames-1845515", "geonames-1845581", "geonames-1845599", "geonames-1845685", "geonames-1845757", "geonames-1845788", "geonames-1845789", "geonames-1846050", "geonames-1846089", "geonames-1846093", "geonames-1846111", "geonames-1846148", "geonames-1846261", "geonames-1846277", "geonames-1846322", "geonames-1846351", "geonames-1846368", "geonames-1846444", "geonames-1846543", "geonames-1846848", "geonames-1846894", "geonames-1846909", "geonames-1846980", "geonames-1902028", "geonames-1979341", "geonames-8349528", "geonames-8349529", "geonames-8349530", "geonames-8349531", "geonames-8349532", "geonames-8349533", "geonames-8349534", "geonames-8349535", "geonames-8349536", "geonames-8393538", "geonames-8393711", "geonames-8393790", "geonames-8393792", "geonames-8393793", "geonames-8393794", "geonames-8393795", "geonames-8393796", "geonames-8393798", "geonames-8393803", "geonames-8393804", "geonames-8394437", "geonames-8417630", "geonames-8417631", "geonames-8417647", "geonames-8417651", "geonames-8417654", "geonames-8417655", "geonames-8419249", "geonames-8419251", "geonames-8419683", "geonames-8419684", "geonames-8419685", "geonames-8419686", "geonames-8419687", "geonames-8419823", "geonames-8419824", "geonames-8419825", "geonames-8419826", "geonames-8419827", "geonames-8419828", "geonames-8419829", "geonames-8419830", "geonames-8462134", "geonames-8462135", "geonames-8462136", "geonames-8462137", "geonames-8462803", "geonames-8462807", "geonames-8462808", "geonames-8462812", "geonames-8462814", "geonames-8462815", "geonames-8541499", "geonames-8541971", "geonames-8604733", "geonames-8604734", "geonames-8604735", "geonames-8604736", "geonames-8604737", "geonames-8604787", "geonames-8604789", "geonames-8604790", "geonames-8604807", "geonames-8604981", "geonames-8604983", "geonames-8605089", "geonames-8605090", "geonames-8605097", "geonames-8605100", "geonames-8616848", "geonames-8616850", "geonames-8659209", "geonames-8659210", "geonames-8659211", "geonames-8659212", "geonames-8659213", "geonames-8659214", "geonames-8659215", "geonames-8659216", "geonames-8659217", "geonames-8659218", "geonames-8659219", "geonames-8659220", "geonames-8659221", "geonames-8659222", "geonames-8659223", "geonames-8659224", "geonames-8659225", "geonames-8659226", "geonames-8659227", "geonames-8659228", "geonames-8659229", "geonames-8659233", "geonames-8659234", "geonames-8659235", "geonames-8659236", "geonames-8659237", "geonames-8659238", "geonames-8659239", "geonames-8659240", "geonames-8659241", "jeju", "seoul"];
+    }
+    function validGroup(data) {
+      return data.keys().hasAll(['ownerUid', 'members', 'regionIds', 'activeCode', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'members', 'regionIds', 'activeCode', 'createdAt', 'updatedAt'])
+        && data.ownerUid is string && data.members is map
+        && data.ownerUid in data.members && data.members[data.ownerUid] == true
+        && validRegions(data.regionIds)
+        && data.activeCode is string
+        && (data.activeCode == '' || data.activeCode.matches('^[A-Z0-9]{6}$'))
+        && data.createdAt is timestamp && data.updatedAt == request.time;
+    }
+    function validProfile(data) {
+      return data.keys().hasAll(['groupId', 'ownedGroupId', 'updatedAt'])
+        && data.keys().hasOnly(['groupId', 'ownedGroupId', 'updatedAt'])
+        && data.groupId is string && data.ownedGroupId is string
+        && data.updatedAt == request.time;
+    }
+    function joining(id) {
+      let code = resource.data.activeCode;
+      let before = get(invitePath(code)).data;
+      let after = getAfter(invitePath(code)).data;
+      return code != '' && before.groupId == id && before.claimedBy == ''
+        && before.createdAt <= request.time
+        && request.time < before.createdAt + duration.value(10, 'm')
+        && after.claimedBy == request.auth.uid
+        && request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([request.auth.uid])
+        && request.resource.data.members[request.auth.uid] == true
+        && getAfter(profilePath(request.auth.uid)).data.groupId == id;
+    }
+    match /profiles/{uid} {
+      allow get: if anonymous() && request.auth.uid == uid;
+      allow list, delete: if false;
+      allow create: if anonymous() && request.auth.uid == uid
+        && validProfile(request.resource.data)
+        && request.resource.data.groupId == request.resource.data.ownedGroupId
+        && getAfter(groupPath(request.resource.data.ownedGroupId)).data.ownerUid == uid;
+      allow update: if anonymous() && request.auth.uid == uid
+        && validProfile(request.resource.data)
+        && request.resource.data.ownedGroupId == resource.data.ownedGroupId
+        && member(getAfter(groupPath(request.resource.data.groupId)).data);
+    }
+    match /favoriteGroups/{id} {
+      allow get: if member(resource.data);
+      allow list, delete: if false;
+      allow create: if anonymous() && validGroup(request.resource.data)
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.members.keys().hasOnly([request.auth.uid])
+        && request.resource.data.regionIds.size() == 0
+        && request.resource.data.activeCode == ''
+        && request.resource.data.createdAt == request.time
+        && getAfter(profilePath(request.auth.uid)).data.ownedGroupId == id;
+      allow update: if anonymous() && validGroup(request.resource.data)
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (
+          (member(resource.data)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['regionIds', 'updatedAt']))
+          || (request.auth.uid == resource.data.ownerUid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'updatedAt'])
+            && request.resource.data.members.diff(resource.data.members).addedKeys().size() == 0
+            && request.resource.data.members.diff(resource.data.members).changedKeys().size() == 0)
+          || (request.auth.uid == resource.data.ownerUid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeCode', 'updatedAt'])
+            && request.resource.data.activeCode != resource.data.activeCode
+            && getAfter(invitePath(request.resource.data.activeCode)).data.groupId == id
+            && getAfter(invitePath(request.resource.data.activeCode)).data.createdAt == request.time
+            && (resource.data.activeCode == '' || !existsAfter(invitePath(resource.data.activeCode))))
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'updatedAt'])
+            && joining(id))
+        );
+    }
+    match /syncInvites/{code} {
+      // A guessed path reveals only invitation metadata, never favorites.
+      // No collection enumeration. Code secrecy + 10 minutes + one use limit admission.
+      allow get: if anonymous();
+      allow list: if false;
+      allow create: if anonymous() && code.matches('^[A-Z0-9]{6}$')
+        && request.resource.data.keys().hasAll(['groupId', 'ownerUid', 'createdAt', 'claimedBy'])
+        && request.resource.data.keys().hasOnly(['groupId', 'ownerUid', 'createdAt', 'claimedBy'])
+        && request.resource.data.groupId is string
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.claimedBy == ''
+        && getAfter(groupPath(request.resource.data.groupId)).data.ownerUid == request.auth.uid
+        && getAfter(groupPath(request.resource.data.groupId)).data.activeCode == code;
+      allow update: if anonymous()
+        && resource.data.claimedBy == ''
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimedBy'])
+        && request.resource.data.claimedBy == request.auth.uid
+        && resource.data.ownerUid != request.auth.uid
+        && resource.data.createdAt <= request.time
+        && request.time < resource.data.createdAt + duration.value(10, 'm')
+        && get(groupPath(resource.data.groupId)).data.activeCode == code
+        && member(getAfter(groupPath(resource.data.groupId)).data)
+        && getAfter(profilePath(request.auth.uid)).data.groupId == resource.data.groupId;
+      allow delete: if anonymous() && resource.data.ownerUid == request.auth.uid
+        && getAfter(groupPath(resource.data.groupId)).data.activeCode != code;
+    }
+  }
+}

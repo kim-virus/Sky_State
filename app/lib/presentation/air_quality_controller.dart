@@ -22,7 +22,7 @@ class RegionState {
   final RequestPhase phase;
   final AirQuality? data;
   final FailureKind? failure;
-  final CurrentWeather? weather;
+  final WeatherReport? weather;
   final FailureKind? weatherFailure;
   bool get loading => phase == RequestPhase.loading;
 }
@@ -145,7 +145,7 @@ class AirQualityController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<(CurrentWeather?, FailureKind?)> _weather(Region r) async {
+  Future<(WeatherReport?, FailureKind?)> _weather(Region r) async {
     if (weatherRepository == null) return (null, null);
     try {
       return (await weatherRepository!.fetch(r), null);
