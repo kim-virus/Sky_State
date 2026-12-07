@@ -6,14 +6,17 @@ import 'air_quality_widgets.dart';
 import 'strings.dart';
 import 'search_screen.dart';
 import 'weather_card.dart';
+import 'favorites_widgets.dart';
 
 class DetailScreen extends StatelessWidget {
   const DetailScreen({
     required this.region,
     required this.controller,
+    this.onManageFavorites,
     super.key,
   });
   final Region region;
+  final VoidCallback? onManageFavorites;
   final AirQualityController controller;
 
   Future<void> search(BuildContext context) async {
@@ -26,7 +29,11 @@ class DetailScreen extends StatelessWidget {
       controller.select(next);
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
-          builder: (_) => DetailScreen(region: next, controller: controller),
+          builder: (_) => DetailScreen(
+            region: next,
+            controller: controller,
+            onManageFavorites: onManageFavorites,
+          ),
         ),
       );
     }
@@ -37,6 +44,13 @@ class DetailScreen extends StatelessWidget {
     appBar: AppBar(
       title: Text(region.name),
       actions: [
+        FavoriteButton(
+          region.id,
+          onManage: () {
+            Navigator.of(context).popUntil((route) => route.isFirst);
+            onManageFavorites?.call();
+          },
+        ),
         IconButton(
           onPressed: () => search(context),
           icon: const Icon(Icons.search),
@@ -53,12 +67,24 @@ class DetailScreen extends StatelessWidget {
             builder: (context, _) => ListView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
               children: [
-                Text(
-                  '${region.name} · ${Strings.detail}',
-                  style: Theme.of(context).textTheme.titleMedium,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        Strings.modelDataNotice,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                    if (!controller.stateOf(region).loading &&
+                        controller.stateOf(region).phase ==
+                            RequestPhase.success)
+                      TextButton.icon(
+                        onPressed: () => controller.load(region),
+                        icon: const Icon(Icons.refresh),
+                        label: const Text(Strings.refresh),
+                      ),
+                  ],
                 ),
-                const SizedBox(height: 8),
-                const Text(Strings.modelDataNotice),
                 const SizedBox(height: 12),
                 if (controller.storageFailed) ...[
                   const Text(Strings.storageFailure),
@@ -67,16 +93,6 @@ class DetailScreen extends StatelessWidget {
                     child: const Text(Strings.saveAgain),
                   ),
                 ],
-                if (!controller.stateOf(region).loading &&
-                    controller.stateOf(region).phase == RequestPhase.success)
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      onPressed: () => controller.load(region),
-                      icon: const Icon(Icons.refresh),
-                      label: const Text(Strings.refresh),
-                    ),
-                  ),
                 RequestContent(
                   state: controller.stateOf(region),
                   retry: () => controller.load(region),
@@ -87,7 +103,7 @@ class DetailScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Container(
-                        padding: const EdgeInsets.all(26),
+                        padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
                           color: Color.alphaBlend(
                             gradeColor(data.overall).withValues(alpha: 0.10),
@@ -101,20 +117,21 @@ class DetailScreen extends StatelessWidget {
                         ),
                         child: Column(
                           children: [
-                            const Text(Strings.currentAir),
+                            Text(
+                              Strings.currentAir,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
                             const SizedBox(height: 8),
-                            Text(data.dataNotice, textAlign: TextAlign.center),
-                            const SizedBox(height: 18),
                             Icon(
-                              Icons.air,
-                              size: 52,
+                              gradeIcon(data.overall),
+                              size: 44,
                               color: gradeColor(data.overall),
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: 8),
                             Text(
                               Strings.grade(data.overall),
                               style: TextStyle(
-                                fontSize: 32,
+                                fontSize: 28,
                                 fontWeight: FontWeight.w800,
                                 color: gradeColor(data.overall),
                               ),
@@ -125,19 +142,21 @@ class DetailScreen extends StatelessWidget {
                                   ? Strings.partial
                                   : Strings.overallNote,
                               textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.bodySmall,
                             ),
                           ],
                         ),
                       ),
                       const SizedBox(height: 18),
-                      WhiteCard(child: MetricPair(data)),
+                      WhiteCard(
+                        padding: const EdgeInsets.all(16),
+                        child: MetricPair(data, compact: true),
+                      ),
                       const SizedBox(height: 18),
                       if (controller.weatherRepository != null) ...[
-                        WhiteCard(
-                          child: WeatherCard(
-                            state: controller.stateOf(region),
-                            retry: () => controller.load(region),
-                          ),
+                        WeatherCard(
+                          state: controller.stateOf(region),
+                          retry: () => controller.load(region),
                         ),
                         const SizedBox(height: 18),
                       ],
@@ -156,6 +175,8 @@ class DetailScreen extends StatelessWidget {
                     ],
                   ),
                 ),
+                const SizedBox(height: 16),
+                const FavoritesStatus(),
               ],
             ),
           ),

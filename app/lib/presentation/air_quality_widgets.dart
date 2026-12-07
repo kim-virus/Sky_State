@@ -6,10 +6,9 @@ import '../domain/region.dart';
 import '../domain/air_quality_repository.dart';
 import 'air_quality_controller.dart';
 import 'strings.dart';
-import 'weather_card.dart';
 
 const skyBackground = Color(0xFFE3F2FF);
-const skyBlue = Color(0xFF0879D9);
+const skyBlue = Color(0xFF198CF4);
 const ink = Color(0xFF152A3B);
 
 Color gradeColor(AirGrade grade) => switch (grade) {
@@ -18,6 +17,14 @@ Color gradeColor(AirGrade grade) => switch (grade) {
   AirGrade.bad => const Color(0xFFA83F00),
   AirGrade.veryBad => const Color(0xFFB42332),
   AirGrade.unknown => const Color(0xFF526174),
+};
+
+IconData gradeIcon(AirGrade grade) => switch (grade) {
+  AirGrade.good => Icons.eco_outlined,
+  AirGrade.moderate => Icons.sentiment_neutral,
+  AirGrade.bad => Icons.warning_amber_rounded,
+  AirGrade.veryBad => Icons.dangerous_outlined,
+  AirGrade.unknown => Icons.help_outline,
 };
 
 class GradeBadge extends StatelessWidget {
@@ -30,17 +37,35 @@ class GradeBadge extends StatelessWidget {
       color: gradeColor(grade).withValues(alpha: 0.10),
       borderRadius: BorderRadius.circular(20),
     ),
-    child: Text(
-      Strings.grade(grade),
-      style: TextStyle(color: gradeColor(grade), fontWeight: FontWeight.w700),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(gradeIcon(grade), size: 16, color: gradeColor(grade)),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            Strings.grade(grade),
+            style: TextStyle(
+              color: gradeColor(grade),
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
     ),
   );
 }
 
 class WhiteCard extends StatelessWidget {
-  const WhiteCard({required this.child, this.onTap, super.key});
+  const WhiteCard({
+    required this.child,
+    this.onTap,
+    this.padding = const EdgeInsets.all(20),
+    super.key,
+  });
   final Widget child;
   final VoidCallback? onTap;
+  final EdgeInsetsGeometry padding;
   @override
   Widget build(BuildContext context) => Card(
     margin: EdgeInsets.zero,
@@ -50,23 +75,24 @@ class WhiteCard extends StatelessWidget {
     clipBehavior: Clip.antiAlias,
     child: InkWell(
       onTap: onTap,
-      child: Padding(padding: const EdgeInsets.all(20), child: child),
+      child: Padding(padding: padding, child: child),
     ),
   );
 }
 
 class MetricPair extends StatelessWidget {
-  const MetricPair(this.data, {super.key});
+  const MetricPair(this.data, {this.compact = false, super.key});
   final AirQuality data;
+  final bool compact;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, size) {
       final wide =
-          size.maxWidth >= 290 &&
+          size.maxWidth >= 230 &&
           MediaQuery.textScalerOf(context).scale(14) < 23;
       final children = [
-        _Metric('PM10', '미세먼지', data.pm10, data.pm10Grade),
-        _Metric('PM2.5', '초미세먼지', data.pm25, data.pm25Grade),
+        _Metric('PM10', '미세먼지', data.pm10, data.pm10Grade, compact: compact),
+        _Metric('PM2.5', '초미세먼지', data.pm25, data.pm25Grade, compact: compact),
       ];
       return wide
           ? Row(
@@ -86,11 +112,18 @@ class MetricPair extends StatelessWidget {
 }
 
 class _Metric extends StatelessWidget {
-  const _Metric(this.name, this.description, this.value, this.grade);
+  const _Metric(
+    this.name,
+    this.description,
+    this.value,
+    this.grade, {
+    this.compact = false,
+  });
   final String name;
   final String description;
   final double? value;
   final AirGrade grade;
+  final bool compact;
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
@@ -101,20 +134,54 @@ class _Metric extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
-        Text(description, style: Theme.of(context).textTheme.bodySmall),
-        const SizedBox(height: 9),
         Text(
-          value?.toStringAsFixed(1) ?? Strings.noValue,
+          compact ? '$name · $description' : name,
           style: TextStyle(
-            fontSize: value == null ? 18 : 28,
-            fontWeight: FontWeight.w800,
-            color: ink,
+            fontSize: compact ? 12 : null,
+            fontWeight: FontWeight.w700,
           ),
         ),
-        const Text('μg/m³'),
+        if (!compact)
+          Text(description, style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: 8),
-        GradeBadge(grade),
+        if (compact) ...[
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: value?.toStringAsFixed(1) ?? Strings.noValue,
+                  style: TextStyle(
+                    fontSize: value == null ? 16 : 22,
+                    fontWeight: FontWeight.w800,
+                    color: ink,
+                  ),
+                ),
+                const TextSpan(text: ' μg/m³', style: TextStyle(fontSize: 12)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '● ${Strings.grade(grade)}',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: gradeColor(grade),
+            ),
+          ),
+        ] else ...[
+          Text(
+            value?.toStringAsFixed(1) ?? Strings.noValue,
+            style: TextStyle(
+              fontSize: value == null ? 18 : 28,
+              fontWeight: FontWeight.w800,
+              color: ink,
+            ),
+          ),
+          const Text('μg/m³'),
+          const SizedBox(height: 8),
+          GradeBadge(grade),
+        ],
       ],
     ),
   );
@@ -168,22 +235,44 @@ class RequestContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (state.phase == RequestPhase.loading) {
-      return const WhiteCard(
-        child: Column(
-          children: [
-            SizedBox(height: 20),
-            CircularProgressIndicator(),
-            SizedBox(height: 20),
-            Text(Strings.loading),
-            SizedBox(height: 24),
-            _Skeleton(),
-            SizedBox(height: 12),
-            _Skeleton(),
-            SizedBox(height: 20),
-          ],
-        ),
+      return const Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          WhiteCard(
+            child: Column(
+              children: [
+                SizedBox(height: 8),
+                _Skeleton(),
+                SizedBox(height: 18),
+                CircleAvatar(radius: 28, backgroundColor: Color(0xFFE0E8EF)),
+                SizedBox(height: 18),
+                _Skeleton(),
+              ],
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.all(20),
+            child: Center(child: Text(Strings.loading)),
+          ),
+          Row(
+            children: [
+              Expanded(child: WhiteCard(child: _Skeleton())),
+              SizedBox(width: 12),
+              Expanded(child: WhiteCard(child: _Skeleton())),
+            ],
+          ),
+          SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: WhiteCard(child: _Skeleton())),
+              SizedBox(width: 12),
+              Expanded(child: WhiteCard(child: _Skeleton())),
+            ],
+          ),
+        ],
       );
     }
+
     if (state.phase == RequestPhase.empty) {
       return StatusPanel(
         icon: Icons.cloud_outlined,
@@ -224,62 +313,115 @@ class RequestContent extends StatelessWidget {
   }
 }
 
+/// Compact comparison row (UI-02/UI-04), with full values in detail.
 class RegionCard extends StatelessWidget {
   const RegionCard({
     required this.region,
     required this.state,
     required this.onSelect,
     required this.retry,
+    this.onDelete,
+    this.featured = false,
     super.key,
   });
   final Region region;
   final RegionState state;
   final VoidCallback onSelect;
   final VoidCallback retry;
+  final VoidCallback? onDelete;
+  final bool featured;
   @override
-  Widget build(BuildContext context) => WhiteCard(
-    onTap: onSelect,
-    child: Column(
+  Widget build(BuildContext context) {
+    final data = state.data;
+    final temperature = state.weather?.current.temperature;
+    final compact = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                region.name,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-            ),
-            const Icon(Icons.chevron_right, color: skyBlue),
-          ],
-        ),
-        const SizedBox(height: 16),
-        RequestContent(
-          state: state,
-          retry: retry,
-          success: (data) => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              MetricPair(data),
-              WeatherCard(state: state, retry: retry, compact: true),
-              const SizedBox(height: 14),
+        Text(region.name, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 3),
+        if (state.loading)
+          const Text('조회 중…')
+        else if (data != null)
+          Text(
+            'PM2.5: ${data.pm25?.toStringAsFixed(1) ?? Strings.noValue} μg/m³'
+            '${temperature == null ? '' : ' · ${temperature.toStringAsFixed(1)} °C'}',
+            style: Theme.of(context).textTheme.bodySmall,
+          )
+        else
+          Text(
+            state.phase == RequestPhase.failure
+                ? '조회 실패 · 눌러서 다시 조회'
+                : '대기 자료 없음',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+      ],
+    );
+    return WhiteCard(
+      onTap: onSelect,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          LayoutBuilder(
+            builder: (context, box) {
+              final narrow =
+                  box.maxWidth < 230 ||
+                  MediaQuery.textScalerOf(context).scale(14) > 20;
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  if (onDelete != null)
+                    IconButton(
+                      onPressed: onDelete,
+                      tooltip: '${region.name} 삭제',
+                      icon: const Icon(
+                        Icons.delete_outline,
+                        color: Color(0xFF465E75),
+                      ),
+                    ),
+                  Expanded(
+                    child: featured
+                        ? Text(
+                            region.name,
+                            style: Theme.of(context).textTheme.titleLarge,
+                          )
+                        : compact,
+                  ),
+                  if (!narrow && data != null) ...[
+                    const SizedBox(width: 8),
+                    GradeBadge(data.overall),
+                  ],
+                ],
+              );
+            },
+          ),
+          if (featured) ...[
+            const SizedBox(height: 14),
+            if (data != null) ...[
+              MetricPair(data, compact: true),
+              const SizedBox(height: 12),
               ReferenceTime(data),
-              const SizedBox(height: 8),
               Text(
                 data.sourceName,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
-              const SizedBox(height: 4),
-              Text(
-                data.dataNotice,
+            ] else if (state.loading)
+              const LinearProgressIndicator()
+            else
+              TextButton(onPressed: retry, child: const Text('다시 시도')),
+          ],
+          if (data != null && !featured)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                '${Strings.grade(data.overall)} · ${Strings.referenceTime} ${formatTime(data.referenceTime)}',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 class SourceCard extends StatelessWidget {
@@ -368,7 +510,8 @@ class StatusPanel extends StatelessWidget {
   final String? secondaryLabel;
   final VoidCallback? secondary;
   @override
-  Widget build(BuildContext context) => WhiteCard(
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 44, horizontal: 8),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
