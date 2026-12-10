@@ -7,7 +7,6 @@ import 'package:sky_state/domain/air_quality_repository.dart';
 import 'package:sky_state/domain/region.dart';
 import 'package:sky_state/domain/weather.dart';
 import 'package:sky_state/presentation/air_quality_controller.dart';
-import 'package:sky_state/presentation/strings.dart';
 import 'package:sky_state/presentation/weather_card.dart';
 
 import 'stage2_test.dart' show ImmediateAir;
@@ -238,7 +237,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('0.0 °C'), findsOneWidget);
-      expect(find.text(Strings.forecastFailure), findsOneWidget);
+      expect(
+        find.text('날씨 예보를 읽지 못했습니다. 현재 날씨는 아래 기준 시각의 자료입니다.'),
+        findsOneWidget,
+      );
       expect(find.byType(ForecastStrip), findsNothing);
       await tester.ensureVisible(find.text('다시 시도'));
       await tester.tap(find.text('다시 시도'));

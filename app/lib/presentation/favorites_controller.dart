@@ -20,7 +20,7 @@ class FavoritesController extends ChangeNotifier {
   Timer? _slowTimer;
   Future<void> Function()? _lastOperation;
 
-  List<String> get regionIds => snapshot?.regionIds ?? const [];
+  List<String> get regionIds => snapshot?.regionIds ?? [];
   bool get isOwner => session != null && snapshot?.ownerUid == session!.uid;
   bool contains(String id) => regionIds.contains(favoriteRegionId(id));
 

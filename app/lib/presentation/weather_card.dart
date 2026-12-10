@@ -23,12 +23,12 @@ class WeatherCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              Strings.currentWeather,
+              context.strings.currentWeather,
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            const Text(Strings.weatherFailure),
-            Text(Strings.failure(failure)),
-            TextButton(onPressed: retry, child: const Text(Strings.retry)),
+            Text(context.strings.weatherFailure),
+            Text(context.strings.failure(failure)),
+            TextButton(onPressed: retry, child: Text(context.strings.retry)),
           ],
         ),
       );
@@ -38,7 +38,7 @@ class WeatherCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          Strings.currentWeather,
+          context.strings.currentWeather,
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: 10),
@@ -59,10 +59,12 @@ class WeatherCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          Strings.condition(conditionFor(weather.weatherCode)),
+                          context.strings.condition(
+                            conditionFor(weather.weatherCode),
+                          ),
                         ),
                         Text(
-                          _temperature(weather.temperature),
+                          _temperature(context, weather.temperature),
                           style: const TextStyle(
                             fontSize: 30,
                             fontWeight: FontWeight.w800,
@@ -78,13 +80,13 @@ class WeatherCard extends StatelessWidget {
                 builder: (context, constraints) {
                   final items = [
                     _WeatherStat(
-                      Strings.apparentTemperature,
-                      _temperature(weather.apparentTemperature),
+                      context.strings.apparentTemperature,
+                      _temperature(context, weather.apparentTemperature),
                     ),
                     _WeatherStat(
-                      Strings.humidity,
+                      context.strings.humidity,
                       weather.humidity == null
-                          ? Strings.noValue
+                          ? context.strings.noValue
                           : '${weather.humidity!.toStringAsFixed(0)} %',
                     ),
                   ];
@@ -112,10 +114,13 @@ class WeatherCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 20),
-        Text(Strings.forecast, style: Theme.of(context).textTheme.titleMedium),
+        Text(
+          context.strings.forecast,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         const SizedBox(height: 6),
         Text(
-          Strings.forecastHelp,
+          context.strings.forecastHelp,
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 12),
@@ -126,10 +131,13 @@ class WeatherCard extends StatelessWidget {
               children: [
                 Text(
                   report.forecastFailure != null
-                      ? Strings.forecastFailure
-                      : Strings.forecastEmpty,
+                      ? context.strings.forecastFailure
+                      : context.strings.forecastEmpty,
                 ),
-                TextButton(onPressed: retry, child: const Text(Strings.retry)),
+                TextButton(
+                  onPressed: retry,
+                  child: Text(context.strings.retry),
+                ),
               ],
             ),
           )
@@ -137,7 +145,7 @@ class WeatherCard extends StatelessWidget {
           ForecastStrip(days: report.forecast),
           if (report.forecast.length < 7 ||
               report.forecast.any((day) => day.hasMissingValue))
-            const Text(Strings.forecastPartial),
+            Text(context.strings.forecastPartial),
         ],
         const SizedBox(height: 12),
         WhiteCard(
@@ -145,20 +153,20 @@ class WeatherCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${Strings.currentWeatherTime}\n${formatTime(weather.referenceTime)}',
+                '${context.strings.currentWeatherTime}\n${formatTime(weather.referenceTime)}',
               ),
               if (DateTime.now().toUtc().difference(weather.referenceTime) >
                   const Duration(hours: 3))
-                const Text(Strings.stale),
+                Text(context.strings.stale),
               const SizedBox(height: 8),
               Text(
-                '${Strings.forecastFetchedAt}\n${formatTime(report.fetchedAt)}',
+                '${context.strings.forecastFetchedAt}\n${formatTime(report.fetchedAt)}',
               ),
               const SizedBox(height: 12),
-              const Text(Strings.weatherNotice),
-              const Text(Strings.forecastNotice),
+              Text(context.strings.weatherNotice),
+              Text(context.strings.forecastNotice),
               const SizedBox(height: 8),
-              const Text(Strings.weatherSource),
+              Text(context.strings.weatherSource),
               const CreditLink(
                 'Open-Meteo Weather API',
                 'https://open-meteo.com/en/docs',
@@ -175,8 +183,8 @@ class WeatherCard extends StatelessWidget {
   }
 }
 
-String _temperature(double? value) =>
-    value == null ? Strings.noValue : '${value.toStringAsFixed(1)} °C';
+String _temperature(BuildContext context, double? value) =>
+    value == null ? context.strings.noValue : '${value.toStringAsFixed(1)} °C';
 
 class _WeatherStat extends StatelessWidget {
   const _WeatherStat(this.label, this.value);
@@ -223,7 +231,7 @@ class _ForecastStripState extends State<ForecastStrip> {
       1.0,
       MediaQuery.textScalerOf(context).scale(14) / 14,
     );
-    const weekdays = ['월', '화', '수', '목', '금', '토', '일'];
+    final weekdays = context.strings.weekdays;
     return Scrollbar(
       controller: scroll,
       thumbVisibility: true,
@@ -250,7 +258,7 @@ class _ForecastStripState extends State<ForecastStrip> {
                         children: [
                           Text(
                             day.date == today
-                                ? Strings.today
+                                ? context.strings.today
                                 : weekdays[day.date.weekday - 1],
                             style: const TextStyle(
                               color: skyBlue,
@@ -265,19 +273,21 @@ class _ForecastStripState extends State<ForecastStrip> {
                           WeatherSymbol(code: day.weatherCode, size: 28),
                           const SizedBox(height: 6),
                           Text(
-                            Strings.condition(conditionFor(day.weatherCode)),
+                            context.strings.condition(
+                              conditionFor(day.weatherCode),
+                            ),
                             textAlign: TextAlign.center,
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            '${Strings.maximum}\n${_temperature(day.maximum)}',
+                            '${context.strings.maximum}\n${_temperature(context, day.maximum)}',
                             textAlign: TextAlign.center,
                             style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            '${Strings.minimum}\n${_temperature(day.minimum)}',
+                            '${context.strings.minimum}\n${_temperature(context, day.minimum)}',
                             textAlign: TextAlign.center,
                             style: Theme.of(context).textTheme.bodySmall,
                           ),

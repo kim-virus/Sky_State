@@ -1,3 +1,5 @@
+import 'strings.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -90,7 +92,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   Widget build(BuildContext context) {
     final c = FavoritesScope.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text(FavoriteStrings.title)),
+      appBar: AppBar(title: Text(context.strings.favorites)),
       bottomSheet: c.failure == null
           ? null
           : const SafeArea(
@@ -116,11 +118,11 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 ),
                 children: [
                   Text(
-                    '저장한 지역 ${c.regionIds.length} / 20',
+                    context.strings.savedCount(c.regionIds.length.toString()),
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   const SizedBox(height: 8),
-                  const Text(FavoriteStrings.model),
+                  Text(context.strings.modelDataNotice),
                   const SizedBox(height: 16),
                   if (c.listening)
                     const Padding(
@@ -131,9 +133,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                     const SizedBox(height: 16),
                     StatusPanel(
                       icon: Icons.favorite_border,
-                      title: FavoriteStrings.empty,
-                      message: '지역을 검색하고 하트를 눌러 즐겨찾기에 추가해 주세요.',
-                      primaryLabel: '지역 검색',
+                      title: context.strings.favoritesEmpty,
+                      message: context.strings.favoritesHelp,
+                      primaryLabel: context.strings.search,
                       primary: _search,
                     ),
                   ],
@@ -148,21 +150,19 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                         onDelete: c.busy ? null : () => c.change(id, false),
                       )
                     else
-                      const WhiteCard(
-                        child: Text('이 앱 버전에서 찾을 수 없는 지역입니다. 목록에서 삭제할 수 있습니다.'),
-                      ),
+                      WhiteCard(child: Text(context.strings.unknownRegion)),
                   ],
                   if (c.regionIds.isNotEmpty) ...[
                     const SizedBox(height: 20),
                     OutlinedButton.icon(
                       onPressed: _search,
                       icon: const Icon(Icons.add),
-                      label: const Text('즐겨찾기에 지역 추가'),
+                      label: Text(context.strings.addRegion),
                     ),
                   ],
                   const SizedBox(height: 12),
                   Text(
-                    '대기질: Open-Meteo · CAMS / 기온: Open-Meteo · CC BY 4.0',
+                    context.strings.combinedSource,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 12),

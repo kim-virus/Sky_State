@@ -7,6 +7,8 @@ import 'strings.dart';
 import 'search_screen.dart';
 import 'weather_card.dart';
 import 'favorites_widgets.dart';
+import '../domain/conditions_guidance.dart';
+import 'guidance_card.dart';
 
 class DetailScreen extends StatelessWidget {
   const DetailScreen({
@@ -42,7 +44,7 @@ class DetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(region.name),
+      title: Text(context.regionName(region)),
       actions: [
         FavoriteButton(
           region.id,
@@ -54,7 +56,7 @@ class DetailScreen extends StatelessWidget {
         IconButton(
           onPressed: () => search(context),
           icon: const Icon(Icons.search),
-          tooltip: Strings.anotherRegion,
+          tooltip: context.strings.anotherRegion,
         ),
       ],
     ),
@@ -71,7 +73,7 @@ class DetailScreen extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        Strings.modelDataNotice,
+                        context.strings.modelDataNotice,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),
@@ -81,16 +83,16 @@ class DetailScreen extends StatelessWidget {
                       TextButton.icon(
                         onPressed: () => controller.load(region),
                         icon: const Icon(Icons.refresh),
-                        label: const Text(Strings.refresh),
+                        label: Text(context.strings.refresh),
                       ),
                   ],
                 ),
                 const SizedBox(height: 12),
                 if (controller.storageFailed) ...[
-                  const Text(Strings.storageFailure),
+                  Text(context.strings.storageFailure),
                   TextButton(
                     onPressed: controller.saveSelection,
-                    child: const Text(Strings.saveAgain),
+                    child: Text(context.strings.saveAgain),
                   ),
                 ],
                 RequestContent(
@@ -118,7 +120,7 @@ class DetailScreen extends StatelessWidget {
                         child: Column(
                           children: [
                             Text(
-                              Strings.currentAir,
+                              context.strings.currentAir,
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
                             const SizedBox(height: 8),
@@ -129,7 +131,7 @@ class DetailScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              Strings.grade(data.overall),
+                              context.strings.grade(data.overall),
                               style: TextStyle(
                                 fontSize: 28,
                                 fontWeight: FontWeight.w800,
@@ -139,8 +141,8 @@ class DetailScreen extends StatelessWidget {
                             const SizedBox(height: 8),
                             Text(
                               data.hasMissingValue
-                                  ? Strings.partial
-                                  : Strings.overallNote,
+                                  ? context.strings.partial
+                                  : context.strings.overallNote,
                               textAlign: TextAlign.center,
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
@@ -151,6 +153,13 @@ class DetailScreen extends StatelessWidget {
                       WhiteCard(
                         padding: const EdgeInsets.all(16),
                         child: MetricPair(data, compact: true),
+                      ),
+                      const SizedBox(height: 18),
+                      GuidanceCard(
+                        source: conditionsGuidance(
+                          data,
+                          controller.stateOf(region).weather?.current,
+                        ),
                       ),
                       const SizedBox(height: 18),
                       if (controller.weatherRepository != null) ...[
@@ -166,7 +175,7 @@ class DetailScreen extends StatelessWidget {
                           children: [
                             ReferenceTime(data),
                             const SizedBox(height: 12),
-                            const Text(Strings.gradeNote),
+                            Text(context.strings.gradeNote),
                           ],
                         ),
                       ),
