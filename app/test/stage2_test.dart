@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:sky_state/presentation/strings.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sky_state/data/region_catalog.dart';
@@ -296,7 +294,7 @@ void main() {
           await tester.pump();
           expect(find.text('SHOULD NOT SHOW SUCCESS'), findsNothing);
           if (phase == RequestPhase.loading) {
-            expect(find.text(Strings.loading), findsOneWidget);
+            expect(find.text('대기 정보를 불러오는 중…'), findsOneWidget);
             expect(find.text('다시 시도'), findsNothing);
           } else {
             expect(find.byType(CircularProgressIndicator), findsNothing);

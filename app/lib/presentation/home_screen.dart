@@ -43,11 +43,11 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text(Strings.appName),
+      title: Text(context.strings.appName),
       actions: [
         IconButton(
           onPressed: onSettings,
-          tooltip: '설정',
+          tooltip: context.strings.settings,
           icon: const Icon(Icons.settings_outlined),
         ),
         const SizedBox(width: 12),
@@ -68,17 +68,17 @@ class HomeScreen extends StatelessWidget {
                     horizontal: 16,
                     vertical: 12,
                   ),
-                  child: const Row(
+                  child: Row(
                     children: [
-                      Icon(Icons.search, color: Color(0xFF465E75)),
-                      SizedBox(width: 12),
-                      Expanded(child: Text('도시 또는 지역 검색')),
+                      const Icon(Icons.search, color: Color(0xFF465E75)),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(context.strings.searchCity)),
                     ],
                   ),
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  Strings.modelDataNotice,
+                  context.strings.modelDataNotice,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 if (controller.storageFailed) ...[
@@ -86,10 +86,10 @@ class HomeScreen extends StatelessWidget {
                   WhiteCard(
                     child: Column(
                       children: [
-                        const Text(Strings.storageFailure),
+                        Text(context.strings.storageFailure),
                         TextButton(
                           onPressed: controller.saveSelection,
-                          child: const Text(Strings.saveAgain),
+                          child: Text(context.strings.saveAgain),
                         ),
                       ],
                     ),
@@ -105,7 +105,7 @@ class HomeScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 24),
                 Text(
-                  Strings.defaultRegions,
+                  context.strings.defaultRegions,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 12),

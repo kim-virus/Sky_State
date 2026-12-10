@@ -1,3 +1,5 @@
+import 'strings.dart';
+
 import 'package:flutter/material.dart';
 
 import 'air_quality_widgets.dart';
@@ -27,21 +29,21 @@ class AppNavigationBar extends StatelessWidget {
         if (closeRoute) Navigator.of(context).popUntil((r) => r.isFirst);
         tabs.value = index;
       },
-      destinations: const [
+      destinations: [
         NavigationDestination(
-          icon: Icon(Icons.home_outlined),
-          selectedIcon: Icon(Icons.home, color: skyBlue),
-          label: '홈',
+          icon: const Icon(Icons.home_outlined),
+          selectedIcon: const Icon(Icons.home, color: skyBlue),
+          label: context.strings.home,
         ),
         NavigationDestination(
-          icon: Icon(Icons.favorite_border),
-          selectedIcon: Icon(Icons.favorite, color: skyBlue),
-          label: '즐겨찾기',
+          icon: const Icon(Icons.favorite_border),
+          selectedIcon: const Icon(Icons.favorite, color: skyBlue),
+          label: context.strings.favorites,
         ),
         NavigationDestination(
-          icon: Icon(Icons.settings_outlined),
-          selectedIcon: Icon(Icons.settings, color: skyBlue),
-          label: '설정',
+          icon: const Icon(Icons.settings_outlined),
+          selectedIcon: const Icon(Icons.settings, color: skyBlue),
+          label: context.strings.settings,
         ),
       ],
     );

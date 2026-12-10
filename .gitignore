@@ -20,6 +20,13 @@
 **/*-debug.log
 **/firebase-debug.*
 **/coverage/
+**/Pods/
+**/DerivedData/
+**/xcuserdata/
+**/*.xcuserstate
+**/*.ipa
+**/*.xcarchive/
+**/mlkit_bundles/
 .local/
 submission/
 *.zip

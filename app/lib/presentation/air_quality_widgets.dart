@@ -44,7 +44,7 @@ class GradeBadge extends StatelessWidget {
         const SizedBox(width: 4),
         Flexible(
           child: Text(
-            Strings.grade(grade),
+            context.strings.grade(grade),
             style: TextStyle(
               color: gradeColor(grade),
               fontWeight: FontWeight.w700,
@@ -91,8 +91,20 @@ class MetricPair extends StatelessWidget {
           size.maxWidth >= 230 &&
           MediaQuery.textScalerOf(context).scale(14) < 23;
       final children = [
-        _Metric('PM10', '미세먼지', data.pm10, data.pm10Grade, compact: compact),
-        _Metric('PM2.5', '초미세먼지', data.pm25, data.pm25Grade, compact: compact),
+        _Metric(
+          'PM10',
+          context.strings.pm10Description,
+          data.pm10,
+          data.pm10Grade,
+          compact: compact,
+        ),
+        _Metric(
+          'PM2.5',
+          context.strings.pm25Description,
+          data.pm25,
+          data.pm25Grade,
+          compact: compact,
+        ),
       ];
       return wide
           ? Row(
@@ -149,7 +161,7 @@ class _Metric extends StatelessWidget {
             TextSpan(
               children: [
                 TextSpan(
-                  text: value?.toStringAsFixed(1) ?? Strings.noValue,
+                  text: value?.toStringAsFixed(1) ?? context.strings.noValue,
                   style: TextStyle(
                     fontSize: value == null ? 16 : 22,
                     fontWeight: FontWeight.w800,
@@ -162,7 +174,7 @@ class _Metric extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            '● ${Strings.grade(grade)}',
+            '● ${context.strings.grade(grade)}',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
@@ -171,7 +183,7 @@ class _Metric extends StatelessWidget {
           ),
         ] else ...[
           Text(
-            value?.toStringAsFixed(1) ?? Strings.noValue,
+            value?.toStringAsFixed(1) ?? context.strings.noValue,
             style: TextStyle(
               fontSize: value == null ? 18 : 28,
               fontWeight: FontWeight.w800,
@@ -205,14 +217,14 @@ class ReferenceTime extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
-        '${Strings.referenceTime}\n${formatTime(data.referenceTime)}',
+        '${context.strings.referenceTime}\n${formatTime(data.referenceTime)}',
         style: Theme.of(context).textTheme.bodySmall,
       ),
       if (DateTime.now().toUtc().difference(data.referenceTime) >
           const Duration(hours: 3))
-        const Padding(
-          padding: EdgeInsets.only(top: 8),
-          child: Text(Strings.stale),
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(context.strings.stale),
         ),
     ],
   );
@@ -235,10 +247,10 @@ class RequestContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (state.phase == RequestPhase.loading) {
-      return const Column(
+      return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          WhiteCard(
+          const WhiteCard(
             child: Column(
               children: [
                 SizedBox(height: 8),
@@ -251,18 +263,18 @@ class RequestContent extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: EdgeInsets.all(20),
-            child: Center(child: Text(Strings.loading)),
+            padding: const EdgeInsets.all(20),
+            child: Center(child: Text(context.strings.loading)),
           ),
-          Row(
+          const Row(
             children: [
               Expanded(child: WhiteCard(child: _Skeleton())),
               SizedBox(width: 12),
               Expanded(child: WhiteCard(child: _Skeleton())),
             ],
           ),
-          SizedBox(height: 12),
-          Row(
+          const SizedBox(height: 12),
+          const Row(
             children: [
               Expanded(child: WhiteCard(child: _Skeleton())),
               SizedBox(width: 12),
@@ -276,11 +288,11 @@ class RequestContent extends StatelessWidget {
     if (state.phase == RequestPhase.empty) {
       return StatusPanel(
         icon: Icons.cloud_outlined,
-        title: Strings.emptyTitle,
-        message: Strings.emptyHelp,
-        primaryLabel: Strings.retry,
+        title: context.strings.emptyTitle,
+        message: context.strings.emptyHelp,
+        primaryLabel: context.strings.retry,
         primary: retry,
-        secondaryLabel: Strings.anotherRegion,
+        secondaryLabel: context.strings.anotherRegion,
         secondary: anotherRegion,
       );
     }
@@ -290,22 +302,22 @@ class RequestContent extends StatelessWidget {
         icon: kind == FailureKind.timeout
             ? Icons.timer_outlined
             : Icons.cloud_off_outlined,
-        title: Strings.failureTitle(kind),
-        message: Strings.failure(kind),
-        primaryLabel: Strings.retry,
+        title: context.strings.failureTitle(kind),
+        message: context.strings.failure(kind),
+        primaryLabel: context.strings.retry,
         primary: retry,
         secondaryLabel: kind == FailureKind.timeout
-            ? Strings.backHome
-            : Strings.anotherRegion,
+            ? context.strings.backHome
+            : context.strings.anotherRegion,
         secondary: kind == FailureKind.timeout ? home : anotherRegion,
       );
     }
     if (state.phase == RequestPhase.idle) {
       return StatusPanel(
         icon: Icons.air,
-        title: Strings.idleTitle,
-        message: Strings.chooseRegion,
-        primaryLabel: Strings.load,
+        title: context.strings.idleTitle,
+        message: context.strings.chooseRegion,
+        primaryLabel: context.strings.load,
         primary: retry,
       );
     }
@@ -337,21 +349,24 @@ class RegionCard extends StatelessWidget {
     final compact = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(region.name, style: Theme.of(context).textTheme.titleMedium),
+        Text(
+          context.regionName(region),
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         const SizedBox(height: 3),
         if (state.loading)
-          const Text('조회 중…')
+          Text(context.strings.loadingShort)
         else if (data != null)
           Text(
-            'PM2.5: ${data.pm25?.toStringAsFixed(1) ?? Strings.noValue} μg/m³'
+            'PM2.5: ${data.pm25?.toStringAsFixed(1) ?? context.strings.noValue} μg/m³'
             '${temperature == null ? '' : ' · ${temperature.toStringAsFixed(1)} °C'}',
             style: Theme.of(context).textTheme.bodySmall,
           )
         else
           Text(
             state.phase == RequestPhase.failure
-                ? '조회 실패 · 눌러서 다시 조회'
-                : '대기 자료 없음',
+                ? context.strings.loadFailedShort
+                : context.strings.airMissingShort,
             style: Theme.of(context).textTheme.bodySmall,
           ),
       ],
@@ -373,7 +388,9 @@ class RegionCard extends StatelessWidget {
                   if (onDelete != null)
                     IconButton(
                       onPressed: onDelete,
-                      tooltip: '${region.name} 삭제',
+                      tooltip: context.strings.deleteRegion(
+                        context.regionName(region),
+                      ),
                       icon: const Icon(
                         Icons.delete_outline,
                         color: Color(0xFF465E75),
@@ -382,7 +399,7 @@ class RegionCard extends StatelessWidget {
                   Expanded(
                     child: featured
                         ? Text(
-                            region.name,
+                            context.regionName(region),
                             style: Theme.of(context).textTheme.titleLarge,
                           )
                         : compact,
@@ -408,13 +425,13 @@ class RegionCard extends StatelessWidget {
             ] else if (state.loading)
               const LinearProgressIndicator()
             else
-              TextButton(onPressed: retry, child: const Text('다시 시도')),
+              TextButton(onPressed: retry, child: Text(context.strings.retry)),
           ],
           if (data != null && !featured)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
-                '${Strings.grade(data.overall)} · ${Strings.referenceTime} ${formatTime(data.referenceTime)}',
+                '${context.strings.grade(data.overall)} · ${context.strings.referenceTime} ${formatTime(data.referenceTime)}',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
@@ -441,7 +458,7 @@ class SourceCard extends StatelessWidget {
     }
     if (context.mounted) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text(Strings.linkFailed)));
+          .showSnackBar(SnackBar(content: Text(context.strings.linkFailed)));
     }
   }
 
@@ -450,16 +467,19 @@ class SourceCard extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(Strings.source, style: Theme.of(context).textTheme.titleMedium),
+        Text(
+          context.strings.source,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         const SizedBox(height: 10),
         Text(
-          data.dataNotice,
+          context.strings.modelDataNotice,
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
-        const Text(Strings.modelNote),
+        Text(context.strings.modelNote),
         const SizedBox(height: 8),
-        const Text(Strings.transformNote),
+        Text(context.strings.transformNote),
         for (final entry in {
           'Open-Meteo': data.sourceUrl,
           'CAMS · Copernicus': data.providerUrl,
@@ -555,9 +575,9 @@ class CreditLink extends StatelessWidget {
         /* Missing external browser is recoverable. */
       }
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('${Strings.linkFailed}\n$url')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${context.strings.linkFailed}\n$url')),
+        );
       }
     },
     child: Text('$label ↗'),

@@ -53,7 +53,7 @@ void main() {
       );
       expect(find.text('판단 불가'), findsWidgets);
       expect(tester.takeException(), isNull);
-      await tester.pageBack();
+      await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
       repo.fail = true;
       await tester.tap(find.text('서울').first);

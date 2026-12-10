@@ -36,7 +36,9 @@ class _SearchScreenState extends State<SearchScreen> {
     final query = _input.text.trim();
     final results = widget.catalog?.search(query) ?? <Region>[];
     return Scaffold(
-      bottomNavigationBar: AppNavigationScope.of(context) == null ? null : const AppNavigationBar(closeRoute: true),
+      bottomNavigationBar: AppNavigationScope.of(context) == null
+          ? null
+          : const AppNavigationBar(closeRoute: true),
       appBar: AppBar(
         toolbarHeight: 92,
         title: TextField(
@@ -53,21 +55,21 @@ class _SearchScreenState extends State<SearchScreen> {
             _focus.unfocus();
           },
           decoration: InputDecoration(
-            labelText: Strings.search,
+            labelText: context.strings.search,
             counterText: '',
             isDense: true,
-            hintText: Strings.searchHint,
+            hintText: context.strings.searchHint,
             filled: true,
             fillColor: Colors.white,
             prefixIcon: const Icon(Icons.search),
             suffixIcon: IconButton(
               onPressed: clear,
-              tooltip: Strings.clearSearch,
+              tooltip: context.strings.clearSearch,
               icon: const Icon(Icons.close),
             ),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
             errorText: _submitted && query.isEmpty
-                ? Strings.searchLength
+                ? context.strings.searchLength
                 : null,
           ),
         ),
@@ -79,28 +81,28 @@ class _SearchScreenState extends State<SearchScreen> {
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                const Text(Strings.searchHelp),
+                Text(context.strings.searchHelp),
                 const SizedBox(height: 4),
                 Text(
-                  Strings.searchScope,
+                  context.strings.searchScope,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 24),
                 if (widget.catalog == null)
-                  const WhiteCard(child: Text(Strings.catalogError))
+                  WhiteCard(child: Text(context.strings.catalogError))
                 else if (query.isEmpty)
-                  const WhiteCard(child: Text(Strings.searchHint))
+                  WhiteCard(child: Text(context.strings.searchHint))
                 else if (results.isEmpty)
                   StatusPanel(
                     icon: Icons.search_off,
-                    title: Strings.noSearchResults,
-                    message: Strings.noSearchHelp,
-                    primaryLabel: Strings.clearSearch,
+                    title: context.strings.noSearchResults,
+                    message: context.strings.noSearchHelp,
+                    primaryLabel: context.strings.clearSearch,
                     primary: clear,
                   )
                 else ...[
                   Text(
-                    '${Strings.searchResults} · ${results.length}',
+                    '${context.strings.searchResults} · ${results.length}',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 12),
@@ -114,7 +116,7 @@ class _SearchScreenState extends State<SearchScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  region.name,
+                                  context.regionName(region),
                                   style: Theme.of(context)
                                       .textTheme
                                       .titleMedium,
@@ -133,11 +135,11 @@ class _SearchScreenState extends State<SearchScreen> {
                     ),
                     const SizedBox(height: 10),
                   ],
-                  const Text(Strings.resultsLimit),
+                  Text(context.strings.resultsLimit),
                 ],
                 const SizedBox(height: 24),
                 Text(
-                  Strings.searchSource,
+                  context.strings.searchSource,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 const CreditLink('GeoNames', 'https://www.geonames.org/'),
